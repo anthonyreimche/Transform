@@ -4,23 +4,25 @@
 // be preserved in derived versions.
 
 // The Develop "Transform" panel: Upright (Off, Level, Vertical, Auto, Full,
-// Guided), the Vertical, Horizontal and Aspect sliders, and Constrain crop.
+// Guided), the Vertical, Horizontal and Aspect sliders, and Constrain to image.
 // Until Safelight 3.2.0 it was core's built-in.
 
 import { React, api } from "./rt";
 import type { TransformParams, UprightMode } from "./safelight";
 import { applyCorrection, applyGuided, detectUpright, fitCrop } from "./apply";
 import { setCropOptions, setGuidedEditing, useCropOptions, useGuidedEditing } from "./state";
-import { cls } from "./styles";
 
-const UPRIGHT_MODES: { mode: UprightMode; label: string }[] = [
-  { mode: "off", label: "Off" },
-  { mode: "level", label: "Level" },
-  { mode: "vertical", label: "Vert" },
-  { mode: "auto", label: "Auto" },
-  { mode: "full", label: "Full" },
-  { mode: "guided", label: "Guided" },
+const UPRIGHT_MODES: { mode: UprightMode; label: string; title: string }[] = [
+  { mode: "off", label: "Off", title: "Clear the Upright correction" },
+  { mode: "level", label: "Level", title: "Straighten the horizon" },
+  { mode: "vertical", label: "Vert", title: "Straighten vertical lines" },
+  { mode: "auto", label: "Auto", title: "Balance level and vertical lines" },
+  { mode: "full", label: "Full", title: "Correct both keystones and the stretch" },
+  { mode: "guided", label: "Guided", title: "Draw lines along edges that should be straight" },
 ];
+
+/** Where each row starts when the modes wrap to two rows of three. */
+const UPRIGHT_ROWS = [0, 3];
 
 const SLIDERS: { key: "perspectiveV" | "perspectiveH" | "aspect"; label: string }[] = [
   { key: "perspectiveV", label: "Vertical" },
@@ -28,9 +30,30 @@ const SLIDERS: { key: "perspectiveV" | "perspectiveH" | "aspect"; label: string 
   { key: "aspect", label: "Aspect" },
 ];
 
+/** A slider's value as history stores it: on the ±100 track, at its
+ *  whole-number step. Core's Slider lets a typed value past the track. */
+const onTrack = (v: number): number => Math.round(Math.min(100, Math.max(-100, v)));
+
+/** Whether the one-row control inside `probe` shows all its options: false
+ *  once the dock is too narrow for them, or Larger text makes them too wide. */
+function useFitsOneRow(probe: React.RefObject<HTMLDivElement | null>, labels: string): boolean {
+  const [fits, setFits] = React.useState(true);
+  React.useLayoutEffect(() => {
+    const row = probe.current?.firstElementChild;
+    if (!(row instanceof HTMLElement)) return;
+    const check = () => setFits(row.scrollWidth <= row.clientWidth);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [probe, labels]);
+  return fits;
+}
+
 export function TransformPanel() {
   const { Panel, Slider } = api.components;
-  const { SegmentedControl, Toggle } = api.ui;
+  const { SegmentedControl, Toggle, Stack } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const transform = useDevelopStore((s) => s.params.transform);
   const uprightMode = useDevelopStore((s) => s.params.uprightMode);
@@ -48,7 +71,7 @@ export function TransformPanel() {
 
   const onChange = (key: keyof TransformParams, v: number) => {
     const { params } = useDevelopStore.getState();
-    const next: TransformParams = { ...params.transform, [key]: v };
+    const next: TransformParams = { ...params.transform, [key]: onTrack(v) };
     setParam("transform", next);
     fitCrop(params.straighten, next);
   };
@@ -56,7 +79,6 @@ export function TransformPanel() {
   const applyUpright = async (mode: UprightMode) => {
     if (reading.current) return;
     if (mode === "off") {
-      // Clear the upright correction: zero the sliders it drives and reset tilt.
       setGuidedEditing(false);
       setParam("uprightMode", "off");
       applyCorrection({ straighten: 0, perspectiveV: 0, perspectiveH: 0, aspect: 0 });
@@ -85,44 +107,67 @@ export function TransformPanel() {
       // Analysis failed: drop back to the mode that was selected so the button
       // doesn't claim a correction that was never applied.
       setParam("uprightMode", prevMode);
+      api.ui.notify({ message: "Upright couldn't read lines from this photo", tone: "error" });
       console.error("[upright]", err);
     } finally {
       reading.current = false;
     }
   };
 
+  // While the guided overlay is open the Guided button finishes editing.
+  const finishing = uprightMode === "guided" && guidedEditing;
+  const options = UPRIGHT_MODES.map((u) => {
+    const finishes = u.mode === "guided" && finishing;
+    return {
+      value: u.mode,
+      label: finishes ? "Done" : u.label,
+      title: finishes ? "Close the guide lines and keep the correction" : u.title,
+    };
+  });
+  const pickUpright = (mode: string) => {
+    const picked = UPRIGHT_MODES.find((u) => u.mode === mode);
+    if (picked) void applyUpright(picked.mode);
+  };
+  const probe = React.useRef<HTMLDivElement>(null);
+  const oneRow = useFitsOneRow(probe, finishing ? "done" : "guided");
+
   return (
     <Panel title="Transform" defaultOpen={false}>
-      <div className={cls.panel}>
-        <SegmentedControl
-          size="sm"
-          value={uprightMode}
-          onChange={(mode) => {
-            const picked = UPRIGHT_MODES.find((u) => u.mode === mode);
-            if (picked) void applyUpright(picked.mode);
-          }}
-          options={UPRIGHT_MODES.map((u) => ({
-            value: u.mode,
-            // While the guided overlay is open the button finishes editing.
-            label: u.mode === "guided" && uprightMode === "guided" && guidedEditing ? "Done" : u.label,
-          }))}
-        />
+      <Stack gap={8}>
+        <div>
+          {/* The one-row control, laid out at the panel's width but never
+              shown, so the visible one can wrap when its labels don't fit. */}
+          <div ref={probe} aria-hidden="true" inert style={{ height: 0, overflow: "hidden" }}>
+            <SegmentedControl size="sm" value={uprightMode} onChange={pickUpright} options={options} />
+          </div>
+          {oneRow ? (
+            <SegmentedControl size="sm" value={uprightMode} onChange={pickUpright} options={options} />
+          ) : (
+            <Stack gap={2}>
+              {UPRIGHT_ROWS.map((row) => (
+                <SegmentedControl key={row} size="sm" value={uprightMode} onChange={pickUpright} options={options.slice(row, row + 3)} />
+              ))}
+            </Stack>
+          )}
+        </div>
 
-        {SLIDERS.map((s) => (
-          <Slider
-            key={s.key}
-            label={s.label}
-            value={transform[s.key]}
-            min={-100}
-            max={100}
-            step={1}
-            onChange={(v) => onChange(s.key, v)}
-            onCommit={() => void commitEdit("Transform")}
-          />
-        ))}
+        <Stack gap={2}>
+          {SLIDERS.map((s) => (
+            <Slider
+              key={s.key}
+              label={s.label}
+              value={Math.round(transform[s.key])}
+              min={-100}
+              max={100}
+              step={1}
+              onChange={(v) => onChange(s.key, v)}
+              onCommit={() => void commitEdit("Transform")}
+            />
+          ))}
+        </Stack>
 
         <Toggle
-          label="Constrain crop"
+          label="Constrain to image"
           checked={constrain}
           onChange={(on) => {
             setCropOptions({ constrain: on });
@@ -133,11 +178,11 @@ export function TransformPanel() {
               // next drag would collapse it to a sliver.
               const { params } = useDevelopStore.getState();
               fitCrop(params.straighten, params.transform);
-              void commitEdit("Constrain crop");
+              void commitEdit("Constrain to image");
             }
           }}
         />
-      </div>
+      </Stack>
     </Panel>
   );
 }

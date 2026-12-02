@@ -10,7 +10,6 @@
 
 import { React, api } from "./rt";
 import type { CanvasTool, OverlayRect } from "./safelight";
-import { buildForwardTransform, buildInverseTransform } from "./transform";
 import { applyGuided } from "./apply";
 import { GuidedLines } from "./GuidedLines";
 import { setGuidedEditing } from "./state";
@@ -18,22 +17,18 @@ import { setGuidedEditing } from "./state";
 export function GuidedCanvas({ rect }: { rect: OverlayRect }) {
   const useDevelopStore = api.stores.useDevelopStore;
   const lines = useDevelopStore((s) => s.params.guidedLines);
-  const straighten = useDevelopStore((s) => s.params.straighten);
-  const transform = useDevelopStore((s) => s.params.transform);
-  const crop = useDevelopStore((s) => s.params.crop);
   const setParam = useDevelopStore((s) => s.setParam);
   const commitEdit = useDevelopStore((s) => s.commitEdit);
   // While the Transform panel's preview-off eye is held, the renderer shows the
   // un-transformed frame: hide the lines, which follow the live edit.
   const bypassed = useDevelopStore((s) => !!s.bypassedPanels["core.transform"]);
-  const { region, imageAspect } = api.develop.useDevelopOverlay();
-  if (bypassed) return null;
+  const { toScreen, toImage } = api.develop.useDevelopOverlay();
+  if (bypassed || !toScreen || !toImage) return null;
   return (
     <GuidedLines
       rect={rect}
-      forward={buildForwardTransform(straighten, transform, imageAspect)}
-      inv={buildInverseTransform(straighten, transform, imageAspect)}
-      crop={region ?? crop}
+      toScreen={toScreen}
+      toImage={toImage}
       lines={lines}
       onChange={(next) => setParam("guidedLines", next)}
       onCommit={() => {

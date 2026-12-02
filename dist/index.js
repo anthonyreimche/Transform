@@ -4,218 +4,8 @@ function n(n) {
 	t = n, e = n.react;
 }
 //#endregion
-//#region src/transform.ts
-function r(e, t) {
-	let n = Array(9);
-	for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) n[r * 3 + i] = e[r * 3 + 0] * t[0 + i] + e[r * 3 + 1] * t[3 + i] + e[r * 3 + 2] * t[6 + i];
-	return n;
-}
-function i(e, t, n) {
-	let r = e[0] * t + e[1] * n + e[2], i = e[3] * t + e[4] * n + e[5], a = e[6] * t + e[7] * n + e[8], o = a === 0 ? 1e-6 : a;
-	return {
-		x: r / o,
-		y: i / o
-	};
-}
-function a(e) {
-	let t = Math.cos(e), n = Math.sin(e);
-	return [
-		t,
-		-n,
-		0,
-		n,
-		t,
-		0,
-		0,
-		0,
-		1
-	];
-}
-function o(e, t) {
-	return [
-		e,
-		0,
-		0,
-		0,
-		t,
-		0,
-		0,
-		0,
-		1
-	];
-}
-function s(e, t) {
-	return [
-		1,
-		0,
-		e,
-		0,
-		1,
-		t,
-		0,
-		0,
-		1
-	];
-}
-function c(e) {
-	return [[
-		e,
-		0,
-		-.5 * e,
-		0,
-		1,
-		-.5,
-		0,
-		0,
-		1
-	], [
-		1 / e,
-		0,
-		.5,
-		0,
-		1,
-		.5,
-		0,
-		0,
-		1
-	]];
-}
-function l(e, t, n) {
-	return {
-		theta: e * Math.PI / 180,
-		gh: t.perspectiveH / 100 * .6,
-		gv: t.perspectiveV / 100 * .6,
-		as: 1.5 ** (t.aspect / 100),
-		s: 2 ** ((t.scale - 100) / 200),
-		tx: t.offsetX / 100 * .5 * n,
-		ty: t.offsetY / 100 * .5,
-		fh: t.flipH ? -1 : 1,
-		fv: t.flipV ? -1 : 1
-	};
-}
-function u(e, t, n) {
-	let { theta: i, gh: u, gv: d, as: f, s: p, tx: m, ty: h, fh: g, fv: _ } = l(e, t, n), [v, y] = c(n), b = o(g, _), x = [
-		1,
-		0,
-		0,
-		0,
-		1,
-		0,
-		-u,
-		-d,
-		1
-	], S = o(1 / f, f), C = o(1 / p, 1 / p), w = s(-m, -h), T = r(a(i), b);
-	return T = r(T, x), T = r(T, S), T = r(T, C), T = r(T, w), r(y, r(T, v));
-}
-function d(e, t, n) {
-	let { theta: i, gh: u, gv: d, as: f, s: p, tx: m, ty: h, fh: g, fv: _ } = l(e, t, n), [v, y] = c(n), b = [
-		1,
-		0,
-		0,
-		0,
-		1,
-		0,
-		u,
-		d,
-		1
-	], x = o(g, _), S = r(s(m, h), o(p, p));
-	return S = r(S, o(f, 1 / f)), S = r(S, b), S = r(S, x), S = r(S, a(-i)), r(y, r(S, v));
-}
-//#endregion
-//#region src/crop-maths.ts
-function f(e, t) {
-	let n = e.x - .5, r = e.y - .5, i = .5 * Math.sqrt(t.aspect * t.aspect + 1), a = Math.hypot(n * t.aspect, r) / i, o = a * a, s = 1;
-	t.model === 1 ? s = 1 - t.b + t.b * o : t.model === 2 ? s = 1 + t.b * o + t.a * o * o : t.model === 3 && (s = t.a * o * a + t.b * o + t.c * a + (1 - t.a - t.b - t.c)), Math.abs(t.manual) > .001 && (s += t.manual * 3e-4 * o);
-	let c = .5 + n * s, l = .5 + r * s;
-	return t.autoCropScale > 1.001 && (c = .5 + (c - .5) / t.autoCropScale, l = .5 + (l - .5) / t.autoCropScale), {
-		x: c,
-		y: l
-	};
-}
-function p(e, t) {
-	let n = e / t, r, i;
-	return n >= 1 ? (r = 1, i = 1 / n) : (i = 1, r = n), {
-		x: (1 - r) / 2,
-		y: (1 - i) / 2,
-		width: r,
-		height: i
-	};
-}
-function m(e, t, n) {
-	let r = i(t, e.x, e.y);
-	return n && (r = f(r, n)), r.x >= -1e-7 && r.x <= 1.0000001 && r.y >= -1e-7 && r.y <= 1.0000001;
-}
-function h(e, t, n) {
-	let r = e.x + e.width, i = e.y + e.height;
-	if (!m({
-		x: e.x,
-		y: e.y
-	}, t, n) || !m({
-		x: r,
-		y: e.y
-	}, t, n) || !m({
-		x: e.x,
-		y: i
-	}, t, n) || !m({
-		x: r,
-		y: i
-	}, t, n)) return !1;
-	if (!n) return !0;
-	for (let a = 1; a < 4; a++) {
-		let o = a / 4, s = e.x + o * e.width, c = e.y + o * e.height;
-		if (!m({
-			x: s,
-			y: e.y
-		}, t, n) || !m({
-			x: s,
-			y: i
-		}, t, n) || !m({
-			x: e.x,
-			y: c
-		}, t, n) || !m({
-			x: r,
-			y: c
-		}, t, n)) return !1;
-	}
-	return !0;
-}
-function g(e, t, n) {
-	if (h(e, t, n)) return e;
-	let r = e.x + e.width / 2, i = e.y + e.height / 2, a = 0, o = 1;
-	for (let s = 0; s < 24; s++) {
-		let s = (a + o) / 2, c = e.width * s, l = e.height * s;
-		h({
-			x: r - c / 2,
-			y: i - l / 2,
-			width: c,
-			height: l
-		}, t, n) ? a = s : o = s;
-	}
-	let s = e.width * a, c = e.height * a;
-	return {
-		x: r - s / 2,
-		y: i - c / 2,
-		width: s,
-		height: c
-	};
-}
-function _(e, t, n, r) {
-	let i = t > 0 ? p(t, n) : {
-		x: 0,
-		y: 0,
-		width: 1,
-		height: 1
-	};
-	return g({
-		x: .5 - i.width / 2,
-		y: .5 - i.height / 2,
-		width: i.width,
-		height: i.height
-	}, e, r);
-}
-//#endregion
 //#region src/upright.ts
-function v(e, t, n) {
+function r(e, t, n) {
 	let r = new Float32Array(t * n);
 	for (let i = 0; i < t * n; i++) {
 		let t = e[i * 4], n = e[i * 4 + 1], a = e[i * 4 + 2];
@@ -223,7 +13,7 @@ function v(e, t, n) {
 	}
 	return r;
 }
-function y(e, t, n) {
+function i(e, t, n) {
 	let r = new Float32Array(t * n), i = [
 		1,
 		2,
@@ -242,7 +32,7 @@ function y(e, t, n) {
 	}
 	return r;
 }
-function b(e, t, n) {
+function a(e, t, n) {
 	let r = new Float32Array(t * n), i = new Float32Array(t * n);
 	for (let a = 1; a < n - 1; a++) for (let n = 1; n < t - 1; n++) {
 		let o = e[(a - 1) * t + (n - 1)], s = e[(a - 1) * t + n], c = e[(a - 1) * t + (n + 1)], l = e[a * t + (n - 1)], u = e[a * t + (n + 1)], d = e[(a + 1) * t + (n - 1)], f = e[(a + 1) * t + n], p = e[(a + 1) * t + (n + 1)], m = -o + c - 2 * l + 2 * u - d + p, h = -o - 2 * s - c + d + 2 * f + p;
@@ -255,7 +45,7 @@ function b(e, t, n) {
 		h: n
 	};
 }
-function x(e) {
+function o(e) {
 	let { magnitude: t, angle: n, w: r, h: i } = e, a = new Float32Array(r * i);
 	for (let e = 1; e < i - 1; e++) for (let i = 1; i < r - 1; i++) {
 		let o = e * r + i, s = t[o];
@@ -267,7 +57,7 @@ function x(e) {
 	}
 	return a;
 }
-function S(e, t, n) {
+function s(e, t, n) {
 	let r = 0;
 	for (let t = 0; t < e.length; t++) e[t] > r && (r = e[t]);
 	let i = r * .1, a = i * .3, o = new Uint8Array(t * n);
@@ -289,43 +79,43 @@ function S(e, t, n) {
 	for (let e = 0; e < o.length; e++) o[e] = +(o[e] === 2);
 	return o;
 }
-var C = Math.PI / 180 * .5, w = Math.ceil(Math.PI / C);
-function T(e, t, n, r) {
-	let i = Math.sqrt(t * t + n * n), a = Math.ceil(i), o = 2 * a + 1, s = new Float32Array(w), c = new Float32Array(w);
-	for (let e = 0; e < w; e++) {
-		let t = e * C;
-		s[e] = Math.sin(t), c[e] = Math.cos(t);
+var c = Math.PI / 180 * .5, l = Math.ceil(Math.PI / c);
+function u(e, t, n, r) {
+	let i = Math.sqrt(t * t + n * n), a = Math.ceil(i), o = 2 * a + 1, s = new Float32Array(l), u = new Float32Array(l);
+	for (let e = 0; e < l; e++) {
+		let t = e * c;
+		s[e] = Math.sin(t), u[e] = Math.cos(t);
 	}
-	let l = new Int32Array(o * w);
-	for (let r = 0; r < n; r++) for (let n = 0; n < t; n++) if (e[r * t + n]) for (let e = 0; e < w; e++) {
-		let t = Math.round(n * c[e] + r * s[e]) + a;
-		l[t * w + e]++;
+	let d = new Int32Array(o * l);
+	for (let r = 0; r < n; r++) for (let n = 0; n < t; n++) if (e[r * t + n]) for (let e = 0; e < l; e++) {
+		let t = Math.round(n * u[e] + r * s[e]) + a;
+		d[t * l + e]++;
 	}
-	let u = [];
+	let f = [];
 	for (let e = 0; e < r; e++) {
 		let e = 0, r = 0, i = 0;
-		for (let t = 0; t < o; t++) for (let n = 0; n < w; n++) l[t * w + n] > e && (e = l[t * w + n], r = t, i = n);
+		for (let t = 0; t < o; t++) for (let n = 0; n < l; n++) d[t * l + n] > e && (e = d[t * l + n], r = t, i = n);
 		let s = Math.max(10, Math.round(Math.sqrt(t * n) * .03));
 		if (e < s) break;
-		let c = (e, t, n) => {
+		let u = (e, t, n) => {
 			let r = e - 2 * t + n;
 			return r === 0 ? 0 : Math.max(-.5, Math.min(.5, .5 * (e - n) / r));
-		}, d = 0;
-		i > 0 && i < w - 1 && (d = c(l[r * w + i - 1], e, l[r * w + i + 1]));
-		let f = 0;
-		r > 0 && r < o - 1 && (f = c(l[(r - 1) * w + i], e, l[(r + 1) * w + i])), u.push({
-			rho: r + f - a,
-			theta: (i + d) * C,
+		}, p = 0;
+		i > 0 && i < l - 1 && (p = u(d[r * l + i - 1], e, d[r * l + i + 1]));
+		let m = 0;
+		r > 0 && r < o - 1 && (m = u(d[(r - 1) * l + i], e, d[(r + 1) * l + i])), f.push({
+			rho: r + m - a,
+			theta: (i + p) * c,
 			votes: e
 		});
-		for (let e = Math.max(0, r - 10); e <= Math.min(o - 1, r + 10); e++) for (let t = Math.max(0, i - 10); t <= Math.min(w - 1, i + 10); t++) l[e * w + t] = 0;
+		for (let e = Math.max(0, r - 10); e <= Math.min(o - 1, r + 10); e++) for (let t = Math.max(0, i - 10); t <= Math.min(l - 1, i + 10); t++) d[e * l + t] = 0;
 	}
-	return u;
+	return f;
 }
-function E(e, t, n) {
-	return T(S(x(b(y(v(e, t, n), t, n), t, n)), t, n), t, n, 40);
+function d(e, t, n) {
+	return u(s(o(a(i(r(e, t, n), t, n), t, n)), t, n), t, n, 40);
 }
-function ee(e, t, n) {
+function f(e, t, n) {
 	if (e.length === 0) return {
 		horizontal: [],
 		vertical: []
@@ -348,7 +138,7 @@ function ee(e, t, n) {
 		vertical: u
 	};
 }
-function D(e, t, n) {
+function p(e, t, n) {
 	let r = Math.cos(e.theta), i = Math.sin(e.theta), a = e.rho * r, o = e.rho * i, s = -i, c = r, l = Math.hypot(t, n);
 	return {
 		x1: (a - l * s) / t,
@@ -357,7 +147,7 @@ function D(e, t, n) {
 		y2: (o + l * c) / n
 	};
 }
-function te(e) {
+function m(e) {
 	let t = [];
 	for (let n = 0; n < e.length; n++) for (let r = n + 1; r < e.length; r++) {
 		let i = e[r].x - e[n].x;
@@ -368,7 +158,7 @@ function te(e) {
 	let n = Math.floor(t.length / 2);
 	return t.length % 2 ? t[n] : (t[n - 1] + t[n]) / 2;
 }
-function O(e, t) {
+function h(e, t) {
 	let n = [];
 	for (let r of e) {
 		let e = r.x2 - r.x1, i = r.y2 - r.y1;
@@ -386,9 +176,9 @@ function O(e, t) {
 			});
 		}
 	}
-	return n.length === 0 ? null : te(n);
+	return n.length === 0 ? null : m(n);
 }
-function k(e, t, n) {
+function g(e, t, n) {
 	let r = (e) => Math.max(-100, Math.min(100, e)), i = 0, a = 0, o = null, s = null;
 	if (e.length >= 1) {
 		let t = 0;
@@ -408,11 +198,11 @@ function k(e, t, n) {
 	}
 	let c = 0;
 	if (o !== null && s !== null ? c = (o + s) / 2 : o === null ? s !== null && (c = s) : c = o, t.length >= 2) {
-		let e = O(t, "y");
+		let e = h(t, "y");
 		e !== null && (i = r(e / .6 * 100));
 	}
 	if (e.length >= 2) {
-		let t = O(e, "x");
+		let t = h(e, "x");
 		t !== null && (a = r(t / n / .6 * 100));
 	}
 	return {
@@ -421,16 +211,16 @@ function k(e, t, n) {
 		perspectiveH: a
 	};
 }
-function ne(e, t, n, r) {
-	let { horizontal: i, vertical: a } = ee(e, n, r), o = n / r, s = (e) => [...e].sort((e, t) => t.votes - e.votes).slice(0, 8), c = s(i).map((e) => D(e, n, r)), l = s(a).map((e) => D(e, n, r)), u = (e) => Math.max(-20, Math.min(20, e)), d = (e) => Math.max(-100, Math.min(100, e));
+function _(e, t, n, r) {
+	let { horizontal: i, vertical: a } = f(e, n, r), o = n / r, s = (e) => [...e].sort((e, t) => t.votes - e.votes).slice(0, 8), c = s(i).map((e) => p(e, n, r)), l = s(a).map((e) => p(e, n, r)), u = (e) => Math.max(-20, Math.min(20, e)), d = (e) => Math.max(-100, Math.min(100, e));
 	switch (t) {
 		case "level": return {
-			straighten: u(k(c, [], o).straighten),
+			straighten: u(g(c, [], o).straighten),
 			perspectiveV: 0,
 			perspectiveH: 0
 		};
 		case "vertical": {
-			let e = k([], l, o);
+			let e = g([], l, o);
 			return {
 				straighten: u(e.straighten),
 				perspectiveV: d(e.perspectiveV),
@@ -438,7 +228,7 @@ function ne(e, t, n, r) {
 			};
 		}
 		case "auto": {
-			let e = k(c, l, o);
+			let e = g(c, l, o);
 			return {
 				straighten: u(e.straighten),
 				perspectiveV: d(e.perspectiveV),
@@ -446,7 +236,7 @@ function ne(e, t, n, r) {
 			};
 		}
 		case "full": {
-			let e = k(c, l, o), t = d(e.perspectiveV), n = d(e.perspectiveH), r = t / 100 * .6, i = n / 100 * .6, a = 1 / (1 - .25 * r * r) / (1 / (1 - .25 * i * i)), s = 100 * Math.log(1 / a) / Math.log(1.5);
+			let e = g(c, l, o), t = d(e.perspectiveV), n = d(e.perspectiveH), r = t / 100 * .6, i = n / 100 * .6, a = 1 / (1 - .25 * r * r) / (1 / (1 - .25 * i * i)), s = 100 * Math.log(1 / a) / Math.log(1.5);
 			return {
 				straighten: u(e.straighten),
 				perspectiveV: t,
@@ -461,7 +251,7 @@ function ne(e, t, n, r) {
 		};
 	}
 }
-function re(e, t) {
+function v(e, t) {
 	if (e.length === 0) return {
 		straighten: 0,
 		perspectiveV: 0,
@@ -472,36 +262,36 @@ function re(e, t) {
 		let e = (a.x2 - a.x1) * t, o = a.y2 - a.y1, s = Math.abs(Math.atan2(o, e));
 		s < n || s > Math.PI - n ? r.push(a) : i.push(a);
 	}
-	return k(r, i, t);
+	return g(r, i, t);
 }
 //#endregion
 //#region src/state.ts
-var A = !1, j = /* @__PURE__ */ new Set(), M = () => A;
-function N(e) {
-	if (e !== A) {
-		A = e;
-		for (let e of j) e();
+var y = !1, b = /* @__PURE__ */ new Set(), x = () => y;
+function S(e) {
+	if (e !== y) {
+		y = e;
+		for (let e of b) e();
 	}
 }
-var P = (e) => (j.add(e), () => void j.delete(e)), F = () => e.useSyncExternalStore(P, M), I = "safelight.crop.options", L = {
+var C = (e) => (b.add(e), () => void b.delete(e)), w = () => e.useSyncExternalStore(C, x), T = "safelight.crop.options", E = {
 	constrain: !0,
 	aspect: -1
 };
-function R() {
-	t.variables.register(I, {
-		initial: L,
+function D() {
+	t.variables.register(T, {
+		initial: E,
 		description: "Crop & Straighten: whether a crop keeps inside the image, and its aspect lock."
 	});
 }
-var z = () => t.variables.get("safelight.crop.options")?.value ?? L, ie = (e) => void t.variables.update(I, (t) => ({
+var O = () => t.variables.get("safelight.crop.options")?.value ?? E, k = (e) => void t.variables.update(T, (t) => ({
 	...t,
 	...e
 }));
-function ae() {
-	let [n, r] = e.useState(z);
-	return e.useEffect(() => t.variables.subscribe(I, (e) => r(e.value)), []), n;
+function A() {
+	let [n, r] = e.useState(O);
+	return e.useEffect(() => t.variables.subscribe(T, (e) => r(e.value)), []), n;
 }
-function B() {
+function j() {
 	let { sourceSize: e } = t.stores.useDevelopStore.getState();
 	if (e.width > 0 && e.height > 0) return e.width / e.height;
 	let { photos: n, activePhotoId: r } = t.stores.useCatalogStore.getState(), i = n.find((e) => e.id === r);
@@ -509,56 +299,61 @@ function B() {
 }
 //#endregion
 //#region src/apply.ts
-function V(e, n) {
-	let { constrain: r, aspect: i } = z();
+function M(e, n) {
+	let { constrain: r, aspect: i } = O();
 	if (!r) return;
-	let a = B(), o = u(e, n, a);
-	t.stores.useDevelopStore.getState().setParam("crop", _(o, i === -1 ? a : i, a));
+	let a = j(), { params: o, setParam: s } = t.stores.useDevelopStore.getState(), { inverse: c } = t.develop.geometry({
+		...o,
+		straighten: e,
+		transform: n
+	}, a);
+	s("crop", t.develop.maxCropForTransform(c, i === -1 ? a : i, a));
 }
-function H(e) {
+function N(e) {
 	let { params: n, setParam: r } = t.stores.useDevelopStore.getState(), i = {
 		...n.transform,
 		perspectiveV: Math.round(e.perspectiveV),
 		perspectiveH: Math.round(e.perspectiveH),
 		...e.aspect == null ? {} : { aspect: Math.round(e.aspect) }
 	};
-	r("straighten", e.straighten), r("transform", i), V(e.straighten, i);
+	r("straighten", e.straighten), r("transform", i), M(e.straighten, i);
 }
-function U() {
-	let { guidedLines: e } = t.stores.useDevelopStore.getState().params, { straighten: n, perspectiveV: r, perspectiveH: i } = re(e, B());
-	H({
+function P() {
+	let { guidedLines: e } = t.stores.useDevelopStore.getState().params, { straighten: n, perspectiveV: r, perspectiveH: i } = v(e, j());
+	N({
 		straighten: n,
 		perspectiveV: r,
 		perspectiveH: i
 	});
 }
-async function oe(e) {
+async function F(e) {
 	let n = await t.develop.readDevelopedPixels(256);
-	return n ? ne(E(n.data, n.width, n.height), e, n.width, n.height) : {
+	return n ? _(d(n.data, n.width, n.height), e, n.width, n.height) : {
 		straighten: 0,
 		perspectiveV: 0,
 		perspectiveH: 0
 	};
 }
 //#endregion
-//#region src/GuidedLines.tsx
-var W = (e) => t.cursors.resolve(e), G = 14, se = "rgba(255,255,255,0.85)", K = "#ffffff";
-function q(e, t, n, r, a) {
-	let o = i(n, e, t), s = (o.x - a.x) / a.width, c = (o.y - a.y) / a.height;
-	return {
-		sx: r.x + s * r.w,
-		sy: r.y + c * r.h
-	};
-}
-function J(e, t, n, r, a) {
-	let o = (e - r.x) / r.w, s = (t - r.y) / r.h, c = i(n, a.x + o * a.width, a.y + s * a.height);
-	return {
-		nx: Math.max(0, Math.min(1, c.x)),
-		ny: Math.max(0, Math.min(1, c.y))
-	};
-}
-function ce({ rect: n, forward: r, inv: i, crop: a, lines: o, onChange: s, onCommit: c }) {
-	let l = e.useRef(null), u = e.useRef(null), d = e.useCallback((e) => {
+//#region src/defaults.ts
+var I = {
+	perspectiveV: 0,
+	perspectiveH: 0,
+	aspect: 0,
+	scale: 100,
+	offsetX: 0,
+	offsetY: 0,
+	flipH: !1,
+	flipV: !1
+}, L = (e) => t.cursors.resolve(e), R = 14, z = "rgba(255,255,255,0.85)", B = "#ffffff", V = (e) => Math.max(0, Math.min(1, e));
+function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: s }) {
+	let c = e.useCallback((e, t) => {
+		let n = i(e, t);
+		return {
+			nx: V(n.x),
+			ny: V(n.y)
+		};
+	}, [i]), l = e.useRef(null), u = e.useRef(null), d = e.useCallback((e) => {
 		let n = l.current;
 		if (!n) return {
 			sx: 0,
@@ -570,89 +365,78 @@ function ce({ rect: n, forward: r, inv: i, crop: a, lines: o, onChange: s, onCom
 			sy: r.y
 		};
 	}, []), f = e.useCallback((e, t) => {
-		for (let i = 0; i < o.length; i++) {
-			let s = o[i], c = q(s.x1, s.y1, r, n, a), l = q(s.x2, s.y2, r, n, a);
-			if (Math.hypot(e - c.sx, t - c.sy) < G) return {
-				lineIdx: i,
+		for (let n = 0; n < a.length; n++) {
+			let i = a[n], o = r(i.x1, i.y1), s = r(i.x2, i.y2);
+			if (Math.hypot(e - o.x, t - o.y) < R) return {
+				lineIdx: n,
 				endpoint: "p1"
 			};
-			if (Math.hypot(e - l.sx, t - l.sy) < G) return {
-				lineIdx: i,
+			if (Math.hypot(e - s.x, t - s.y) < R) return {
+				lineIdx: n,
 				endpoint: "p2"
 			};
 		}
 		return null;
-	}, [
-		o,
-		r,
-		n,
-		a
-	]), p = e.useCallback((e) => {
+	}, [a, r]), p = e.useCallback((e) => {
 		e.preventDefault(), e.stopPropagation(), e.target.setPointerCapture(e.pointerId);
-		let r = l.current;
-		if (!r) return;
-		let { x: c, y: d } = t.develop.framePoint(r, e.clientX, e.clientY), p = f(c, d);
-		if (p) {
-			let e = o[p.lineIdx];
+		let n = l.current;
+		if (!n) return;
+		let { x: r, y: i } = t.develop.framePoint(n, e.clientX, e.clientY), s = f(r, i);
+		if (s) {
+			let e = a[s.lineIdx];
 			u.current = {
-				lineIdx: p.lineIdx,
-				endpoint: p.endpoint,
+				lineIdx: s.lineIdx,
+				endpoint: s.endpoint,
 				origLine: { ...e }
 			};
 		} else {
-			let e = J(c, d, i, n, a), t = {
+			let e = c(r, i), t = {
 				x1: e.nx,
 				y1: e.ny,
 				x2: e.nx,
 				y2: e.ny
-			}, r = [...o, t];
-			s(r), u.current = {
-				lineIdx: r.length - 1,
+			}, n = [...a, t];
+			o(n), u.current = {
+				lineIdx: n.length - 1,
 				endpoint: "p2",
 				origLine: t
 			};
 		}
 	}, [
-		o,
-		n,
-		i,
 		a,
+		c,
 		f,
-		s
+		o
 	]), m = e.useCallback((e) => {
 		if (!u.current) return;
 		e.preventDefault();
-		let { lineIdx: t, endpoint: r } = u.current, { sx: c, sy: l } = d(e), f = J(c, l, i, n, a), p = [...o], m = { ...p[t] };
-		r === "p1" ? (m.x1 = f.nx, m.y1 = f.ny) : (m.x2 = f.nx, m.y2 = f.ny), p[t] = m, s(p);
+		let { lineIdx: t, endpoint: n } = u.current, { sx: r, sy: i } = d(e), s = c(r, i), l = [...a], f = { ...l[t] };
+		n === "p1" ? (f.x1 = s.nx, f.y1 = s.ny) : (f.x2 = s.nx, f.y2 = s.ny), l[t] = f, o(l);
 	}, [
-		o,
-		n,
-		i,
 		a,
-		s,
+		c,
+		o,
 		d
 	]), h = e.useCallback((e) => {
 		if (!u.current) return;
 		e.target.releasePointerCapture(e.pointerId);
-		let { lineIdx: t } = u.current, i = o[t];
-		if (i) {
-			let e = q(i.x1, i.y1, r, n, a), c = q(i.x2, i.y2, r, n, a);
-			Math.hypot(c.sx - e.sx, c.sy - e.sy) < 10 && s(o.filter((e, n) => n !== t));
+		let { lineIdx: t } = u.current, n = a[t];
+		if (n) {
+			let e = r(n.x1, n.y1), i = r(n.x2, n.y2);
+			Math.hypot(i.x - e.x, i.y - e.y) < 10 && o(a.filter((e, n) => n !== t));
 		}
-		u.current = null, c();
+		u.current = null, s();
 	}, [
-		o,
-		r,
-		n,
 		a,
-		s,
-		c
-	]), g = e.useCallback((e) => {
-		s(o.filter((t, n) => n !== e)), c();
-	}, [
+		r,
 		o,
-		s,
-		c
+		s
+	]), g = e.useCallback((e) => {
+		o(a.filter((t, n) => n !== e)), s();
+	}, [
+		a,
+		o,
+		s
 	]);
 	return /* @__PURE__ */ e.createElement("svg", {
 		ref: l,
@@ -663,60 +447,60 @@ function ce({ rect: n, forward: r, inv: i, crop: a, lines: o, onChange: s, onCom
 			width: "100%",
 			height: "100%",
 			pointerEvents: "all",
-			cursor: W("crosshair")
+			cursor: L("crosshair")
 		},
 		onPointerDown: p,
 		onPointerMove: m,
 		onPointerUp: h
-	}, o.map((t, i) => {
-		let o = q(t.x1, t.y1, r, n, a), s = q(t.x2, t.y2, r, n, a), c = (o.sx + s.sx) / 2, l = (o.sy + s.sy) / 2;
-		return /* @__PURE__ */ e.createElement("g", { key: i }, /* @__PURE__ */ e.createElement("line", {
-			x1: o.sx,
-			y1: o.sy,
-			x2: s.sx,
-			y2: s.sy,
-			stroke: se,
+	}, a.map((t, n) => {
+		let i = r(t.x1, t.y1), a = r(t.x2, t.y2), o = (i.x + a.x) / 2, s = (i.y + a.y) / 2;
+		return /* @__PURE__ */ e.createElement("g", { key: n }, /* @__PURE__ */ e.createElement("line", {
+			x1: i.x,
+			y1: i.y,
+			x2: a.x,
+			y2: a.y,
+			stroke: z,
 			strokeWidth: 2,
 			strokeLinecap: "round",
 			style: { pointerEvents: "none" }
 		}), /* @__PURE__ */ e.createElement("circle", {
-			cx: o.sx,
-			cy: o.sy,
+			cx: i.x,
+			cy: i.y,
 			r: 6,
-			fill: K,
+			fill: B,
 			stroke: "rgba(0,0,0,0.4)",
 			strokeWidth: 1.5,
 			style: {
-				cursor: W("pan"),
+				cursor: L("pan"),
 				pointerEvents: "all"
 			}
 		}), /* @__PURE__ */ e.createElement("circle", {
-			cx: s.sx,
-			cy: s.sy,
+			cx: a.x,
+			cy: a.y,
 			r: 6,
-			fill: K,
+			fill: B,
 			stroke: "rgba(0,0,0,0.4)",
 			strokeWidth: 1.5,
 			style: {
-				cursor: W("pan"),
+				cursor: L("pan"),
 				pointerEvents: "all"
 			}
 		}), /* @__PURE__ */ e.createElement("g", {
-			style: { cursor: W("pointer") },
+			style: { cursor: L("pointer") },
 			onClick: (e) => {
-				e.stopPropagation(), g(i);
+				e.stopPropagation(), g(n);
 			},
 			onPointerDown: (e) => e.stopPropagation()
 		}, /* @__PURE__ */ e.createElement("circle", {
-			cx: c,
-			cy: l - 14,
+			cx: o,
+			cy: s - 14,
 			r: 7,
 			fill: "rgba(0,0,0,0.6)",
 			stroke: "white",
 			strokeWidth: .5
 		}), /* @__PURE__ */ e.createElement("text", {
-			x: c,
-			y: l - 10.5,
+			x: o,
+			y: s - 10.5,
 			textAnchor: "middle",
 			fill: "white",
 			fontSize: 10,
@@ -726,7 +510,7 @@ function ce({ rect: n, forward: r, inv: i, crop: a, lines: o, onChange: s, onCom
 				userSelect: "none"
 			}
 		}, "×")));
-	}), o.length === 0 && /* @__PURE__ */ e.createElement("text", {
+	}), a.length === 0 && /* @__PURE__ */ e.createElement("text", {
 		x: n.x + n.w / 2,
 		y: n.y + n.h / 2,
 		textAnchor: "middle",
@@ -740,58 +524,55 @@ function ce({ rect: n, forward: r, inv: i, crop: a, lines: o, onChange: s, onCom
 }
 //#endregion
 //#region src/GuidedCanvas.tsx
-function le({ rect: n }) {
-	let r = t.stores.useDevelopStore, i = r((e) => e.params.guidedLines), a = r((e) => e.params.straighten), o = r((e) => e.params.transform), s = r((e) => e.params.crop), c = r((e) => e.setParam), l = r((e) => e.commitEdit), f = r((e) => !!e.bypassedPanels["core.transform"]), { region: p, imageAspect: m } = t.develop.useDevelopOverlay();
-	return f ? null : /* @__PURE__ */ e.createElement(ce, {
+function U({ rect: n }) {
+	let r = t.stores.useDevelopStore, i = r((e) => e.params.guidedLines), a = r((e) => e.setParam), o = r((e) => e.commitEdit), s = r((e) => !!e.bypassedPanels["core.transform"]), { toScreen: c, toImage: l } = t.develop.useDevelopOverlay();
+	return s || !c || !l ? null : /* @__PURE__ */ e.createElement(H, {
 		rect: n,
-		forward: d(a, o, m),
-		inv: u(a, o, m),
-		crop: p ?? s,
+		toScreen: c,
+		toImage: l,
 		lines: i,
-		onChange: (e) => c("guidedLines", e),
+		onChange: (e) => a("guidedLines", e),
 		onCommit: () => {
-			U(), l("Guided Upright");
+			P(), o("Guided Upright");
 		}
 	});
 }
-var ue = {
-	overlay: le,
+var W = {
+	overlay: U,
 	zoomable: !1,
-	onEscape: () => N(!1)
-}, Y = { panel: "safelight-transform-panel" };
-function de() {
-	return `
-:where(.${Y.panel} > :not(:last-child)) { margin-block: 0 0.125rem; }
-`;
-}
-//#endregion
-//#region src/TransformPanel.tsx
-var X = [
+	onEscape: () => S(!1)
+}, G = [
 	{
 		mode: "off",
-		label: "Off"
+		label: "Off",
+		title: "Clear the Upright correction"
 	},
 	{
 		mode: "level",
-		label: "Level"
+		label: "Level",
+		title: "Straighten the horizon"
 	},
 	{
 		mode: "vertical",
-		label: "Vert"
+		label: "Vert",
+		title: "Straighten vertical lines"
 	},
 	{
 		mode: "auto",
-		label: "Auto"
+		label: "Auto",
+		title: "Balance level and vertical lines"
 	},
 	{
 		mode: "full",
-		label: "Full"
+		label: "Full",
+		title: "Correct both keystones and the stretch"
 	},
 	{
 		mode: "guided",
-		label: "Guided"
+		label: "Guided",
+		title: "Draw lines along edges that should be straight"
 	}
-], fe = [
+], K = [0, 3], q = [
 	{
 		key: "perspectiveV",
 		label: "Vertical"
@@ -804,89 +585,123 @@ var X = [
 		key: "aspect",
 		label: "Aspect"
 	}
-];
-function pe() {
-	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a } = t.ui, o = t.stores.useDevelopStore, s = o((e) => e.params.transform), c = o((e) => e.params.uprightMode), l = o((e) => e.setParam), u = o((e) => e.commitEdit), d = F(), f = t.develop.useCanvasToolHeld();
+], J = (e) => Math.round(Math.min(100, Math.max(-100, e)));
+function Y(t, n) {
+	let [r, i] = e.useState(!0);
+	return e.useLayoutEffect(() => {
+		let e = t.current?.firstElementChild;
+		if (!(e instanceof HTMLElement)) return;
+		let n = () => i(e.scrollWidth <= e.clientWidth);
+		if (n(), typeof ResizeObserver > "u") return;
+		let r = new ResizeObserver(n);
+		return r.observe(e), () => r.disconnect();
+	}, [t, n]), r;
+}
+function X() {
+	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a, Stack: o } = t.ui, s = t.stores.useDevelopStore, c = s((e) => e.params.transform), l = s((e) => e.params.uprightMode), u = s((e) => e.setParam), d = s((e) => e.commitEdit), f = w(), p = t.develop.useCanvasToolHeld();
 	e.useEffect(() => {
-		d && !f && N(!1);
-	}, [d, f]);
-	let { constrain: p } = ae(), m = e.useRef(!1), h = (e, t) => {
-		let { params: n } = o.getState(), r = {
+		f && !p && S(!1);
+	}, [f, p]);
+	let { constrain: m } = A(), h = e.useRef(!1), g = (e, t) => {
+		let { params: n } = s.getState(), r = {
 			...n.transform,
-			[e]: t
+			[e]: J(t)
 		};
-		l("transform", r), V(n.straighten, r);
-	}, g = async (e) => {
-		if (m.current) return;
+		u("transform", r), M(n.straighten, r);
+	}, _ = async (e) => {
+		if (h.current) return;
 		if (e === "off") {
-			N(!1), l("uprightMode", "off"), H({
+			S(!1), u("uprightMode", "off"), N({
 				straighten: 0,
 				perspectiveV: 0,
 				perspectiveH: 0,
 				aspect: 0
-			}), u("Upright off");
+			}), d("Upright off");
 			return;
 		}
 		if (e === "guided") {
-			let e = c === "guided" && d;
-			l("uprightMode", "guided"), N(!e), U(), u("Guided Upright");
+			let e = l === "guided" && f;
+			u("uprightMode", "guided"), S(!e), P(), d("Guided Upright");
 			return;
 		}
-		let t = c;
-		N(!1), l("uprightMode", e), m.current = !0;
+		let n = l;
+		S(!1), u("uprightMode", e), h.current = !0;
 		try {
-			H(await oe(e)), u(`Upright ${e}`);
+			N(await F(e)), d(`Upright ${e}`);
 		} catch (e) {
-			l("uprightMode", t), console.error("[upright]", e);
+			u("uprightMode", n), t.ui.notify({
+				message: "Upright couldn't read lines from this photo",
+				tone: "error"
+			}), console.error("[upright]", e);
 		} finally {
-			m.current = !1;
+			h.current = !1;
 		}
-	};
+	}, v = l === "guided" && f, y = G.map((e) => {
+		let t = e.mode === "guided" && v;
+		return {
+			value: e.mode,
+			label: t ? "Done" : e.label,
+			title: t ? "Close the guide lines and keep the correction" : e.title
+		};
+	}), b = (e) => {
+		let t = G.find((t) => t.mode === e);
+		t && _(t.mode);
+	}, x = e.useRef(null), C = Y(x, v ? "done" : "guided");
 	return /* @__PURE__ */ e.createElement(n, {
 		title: "Transform",
 		defaultOpen: !1
-	}, /* @__PURE__ */ e.createElement("div", { className: Y.panel }, /* @__PURE__ */ e.createElement(i, {
+	}, /* @__PURE__ */ e.createElement(o, { gap: 8 }, /* @__PURE__ */ e.createElement("div", null, /* @__PURE__ */ e.createElement("div", {
+		ref: x,
+		"aria-hidden": "true",
+		inert: !0,
+		style: {
+			height: 0,
+			overflow: "hidden"
+		}
+	}, /* @__PURE__ */ e.createElement(i, {
 		size: "sm",
-		value: c,
-		onChange: (e) => {
-			let t = X.find((t) => t.mode === e);
-			t && g(t.mode);
-		},
-		options: X.map((e) => ({
-			value: e.mode,
-			label: e.mode === "guided" && c === "guided" && d ? "Done" : e.label
-		}))
-	}), fe.map((t) => /* @__PURE__ */ e.createElement(r, {
+		value: l,
+		onChange: b,
+		options: y
+	})), C ? /* @__PURE__ */ e.createElement(i, {
+		size: "sm",
+		value: l,
+		onChange: b,
+		options: y
+	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(i, {
+		key: t,
+		size: "sm",
+		value: l,
+		onChange: b,
+		options: y.slice(t, t + 3)
+	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, q.map((t) => /* @__PURE__ */ e.createElement(r, {
 		key: t.key,
 		label: t.label,
-		value: s[t.key],
+		value: Math.round(c[t.key]),
 		min: -100,
 		max: 100,
 		step: 1,
-		onChange: (e) => h(t.key, e),
-		onCommit: () => void u("Transform")
-	})), /* @__PURE__ */ e.createElement(a, {
-		label: "Constrain crop",
-		checked: p,
+		onChange: (e) => g(t.key, e),
+		onCommit: () => void d("Transform")
+	}))), /* @__PURE__ */ e.createElement(a, {
+		label: "Constrain to image",
+		checked: m,
 		onChange: (e) => {
-			if (ie({ constrain: e }), e) {
-				let { params: e } = o.getState();
-				V(e.straighten, e.transform), u("Constrain crop");
+			if (k({ constrain: e }), e) {
+				let { params: e } = s.getState();
+				M(e.straighten, e.transform), d("Constrain to image");
 			}
 		}
 	})));
 }
 //#endregion
 //#region src/index.tsx
-var Z = "core.transform", Q = "safelight.transform.styles", $ = [];
-function me(e) {
-	n(e), N(!1), R(), e.registerStylesheet({
-		id: Q,
-		css: de()
-	}), e.registerPanel({
+var Z = "core.transform", Q = [];
+function $(e) {
+	n(e), S(!1), D(), e.registerPanel({
 		id: Z,
 		title: "Transform",
-		component: pe,
+		component: X,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -896,7 +711,7 @@ function me(e) {
 		},
 		modules: ["develop"],
 		onReset: () => {
-			N(!1), e.stores.useDevelopStore.getState().resetParams([
+			S(!1), M(0, I), e.stores.useDevelopStore.getState().resetParams([
 				"transform",
 				"straighten",
 				"uprightMode",
@@ -904,9 +719,9 @@ function me(e) {
 			], "Reset Transform");
 		}
 	});
-	for (let e of $) e();
-	$ = [P(() => e.develop.setCanvasTool(M() ? ue : null)), e.stores.useDevelopStore.subscribe((e) => {
-		M() && e.params.uprightMode !== "guided" && N(!1);
+	for (let e of Q) e();
+	Q = [C(() => e.develop.setCanvasTool(x() ? W : null)), e.stores.useDevelopStore.subscribe((e) => {
+		x() && e.params.uprightMode !== "guided" && S(!1);
 	})];
 	let t = (t, n) => () => {
 		let { params: r, setParam: i, commitEdit: a } = e.stores.useDevelopStore.getState();
@@ -929,11 +744,11 @@ function me(e) {
 		handler: t("flipV", "Flip vertical")
 	});
 }
-function he() {
-	for (let e of $) e();
-	$ = [], N(!1);
+function ee() {
+	for (let e of Q) e();
+	Q = [], S(!1);
 }
 //#endregion
-export { Z as PANEL_ID, Q as STYLESHEET_ID, me as activate, he as deactivate };
+export { Z as PANEL_ID, $ as activate, ee as deactivate };
 
 //# sourceMappingURL=index.js.map

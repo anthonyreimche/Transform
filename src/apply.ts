@@ -8,20 +8,20 @@
 
 import { api } from "./rt";
 import type { TransformParams, UprightMode } from "./safelight";
-import { maxCropForTransform } from "./crop-maths";
-import { buildInverseTransform } from "./transform";
 import { computeGuidedCorrection, computeUprightCorrection, detectLines, type UprightResult } from "./upright";
 import { cropOptions, imageAspect } from "./state";
 
 /** Refit the crop to `straighten` and `transform` while the crop is
- *  constrained: the largest crop of its aspect lock inside the image. */
+ *  constrained: the largest crop of its aspect lock inside the image, through
+ *  core's geometry for the photo. */
 export function fitCrop(straighten: number, transform: TransformParams): void {
   const { constrain, aspect: lock } = cropOptions();
   if (!constrain) return;
   const aspect = imageAspect();
-  const inv = buildInverseTransform(straighten, transform, aspect);
+  const { params, setParam } = api.stores.useDevelopStore.getState();
+  const { inverse } = api.develop.geometry({ ...params, straighten, transform }, aspect);
   // -1 = Original: resolve to the image's own aspect.
-  api.stores.useDevelopStore.getState().setParam("crop", maxCropForTransform(inv, lock === -1 ? aspect : lock, aspect));
+  setParam("crop", api.develop.maxCropForTransform(inverse, lock === -1 ? aspect : lock, aspect));
 }
 
 /** Write an Upright correction: straighten, the keystones (and the stretch,

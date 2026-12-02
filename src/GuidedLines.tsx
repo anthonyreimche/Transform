@@ -9,8 +9,7 @@
 
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
-import type { CropRect, GuidedLine } from "./safelight";
-import { mat3Apply, type Mat3 } from "./transform";
+import type { GuidedLine, OverlayPoint } from "./safelight";
 
 const resolveCursorCss = (token: string) => api.cursors.resolve(token);
 
@@ -27,34 +26,24 @@ const HANDLE_COLOR = "#ffffff";
 
 export interface GuidedLinesProps {
   rect: Rect;
-  forward: Mat3;
-  inv: Mat3;
-  crop: CropRect;
+  toScreen: (u: number, v: number) => OverlayPoint;
+  toImage: (x: number, y: number) => OverlayPoint;
   lines: GuidedLine[];
   onChange: (lines: GuidedLine[]) => void;
   onCommit: () => void;
 }
 
-function uvToScreen(nx: number, ny: number, forward: Mat3, rect: Rect, crop: CropRect) {
-  const p = mat3Apply(forward, nx, ny);
-  const cx = (p.x - crop.x) / crop.width;
-  const cy = (p.y - crop.y) / crop.height;
-  return { sx: rect.x + cx * rect.w, sy: rect.y + cy * rect.h };
-}
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-function screenToUV(sx: number, sy: number, inv: Mat3, rect: Rect, crop: CropRect) {
-  const canvasX = (sx - rect.x) / rect.w;
-  const canvasY = (sy - rect.y) / rect.h;
-  const imageX = crop.x + canvasX * crop.width;
-  const imageY = crop.y + canvasY * crop.height;
-  const p = mat3Apply(inv, imageX, imageY);
-  return {
-    nx: Math.max(0, Math.min(1, p.x)),
-    ny: Math.max(0, Math.min(1, p.y)),
-  };
-}
+export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit }: GuidedLinesProps) {
+  const screenToUV = React.useCallback(
+    (sx: number, sy: number) => {
+      const p = toImage(sx, sy);
+      return { nx: clamp01(p.x), ny: clamp01(p.y) };
+    },
+    [toImage],
+  );
 
-export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommit }: GuidedLinesProps) {
   const svgRef = React.useRef<SVGSVGElement>(null);
   const dragRef = React.useRef<{
     lineIdx: number;
@@ -78,14 +67,14 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
     (sx: number, sy: number): { lineIdx: number; endpoint: "p1" | "p2" } | null => {
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        const p1 = uvToScreen(line.x1, line.y1, forward, rect, crop);
-        const p2 = uvToScreen(line.x2, line.y2, forward, rect, crop);
-        if (Math.hypot(sx - p1.sx, sy - p1.sy) < HIT) return { lineIdx: i, endpoint: "p1" };
-        if (Math.hypot(sx - p2.sx, sy - p2.sy) < HIT) return { lineIdx: i, endpoint: "p2" };
+        const p1 = toScreen(line.x1, line.y1);
+        const p2 = toScreen(line.x2, line.y2);
+        if (Math.hypot(sx - p1.x, sy - p1.y) < HIT) return { lineIdx: i, endpoint: "p1" };
+        if (Math.hypot(sx - p2.x, sy - p2.y) < HIT) return { lineIdx: i, endpoint: "p2" };
       }
       return null;
     },
-    [lines, forward, rect, crop],
+    [lines, toScreen],
   );
 
   const onPointerDown = React.useCallback(
@@ -107,7 +96,7 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
           origLine: { ...line },
         };
       } else {
-        const uv = screenToUV(sx, sy, inv, rect, crop);
+        const uv = screenToUV(sx, sy);
         const newLine: GuidedLine = {
           x1: uv.nx,
           y1: uv.ny,
@@ -123,7 +112,7 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
         };
       }
     },
-    [lines, rect, inv, crop, hitTest, onChange],
+    [lines, screenToUV, hitTest, onChange],
   );
 
   const onPointerMove = React.useCallback(
@@ -133,7 +122,7 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
 
       const { lineIdx, endpoint } = dragRef.current;
       const { sx, sy } = getLocalCoords(e);
-      const uv = screenToUV(sx, sy, inv, rect, crop);
+      const uv = screenToUV(sx, sy);
       const updated = [...lines];
       const line = { ...updated[lineIdx] };
 
@@ -148,7 +137,7 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
       updated[lineIdx] = line;
       onChange(updated);
     },
-    [lines, rect, inv, crop, onChange, getLocalCoords],
+    [lines, screenToUV, onChange, getLocalCoords],
   );
 
   const onPointerUp = React.useCallback(
@@ -159,9 +148,9 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
       const { lineIdx } = dragRef.current;
       const line = lines[lineIdx];
       if (line) {
-        const p1 = uvToScreen(line.x1, line.y1, forward, rect, crop);
-        const p2 = uvToScreen(line.x2, line.y2, forward, rect, crop);
-        const len = Math.hypot(p2.sx - p1.sx, p2.sy - p1.sy);
+        const p1 = toScreen(line.x1, line.y1);
+        const p2 = toScreen(line.x2, line.y2);
+        const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
         if (len < 10) {
           onChange(lines.filter((_, i) => i !== lineIdx));
         }
@@ -169,7 +158,7 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
       dragRef.current = null;
       onCommit();
     },
-    [lines, forward, rect, crop, onChange, onCommit],
+    [lines, toScreen, onChange, onCommit],
   );
 
   const removeLine = React.useCallback(
@@ -197,26 +186,26 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
       onPointerUp={onPointerUp}
     >
       {lines.map((line, i) => {
-        const p1 = uvToScreen(line.x1, line.y1, forward, rect, crop);
-        const p2 = uvToScreen(line.x2, line.y2, forward, rect, crop);
-        const midX = (p1.sx + p2.sx) / 2;
-        const midY = (p1.sy + p2.sy) / 2;
+        const p1 = toScreen(line.x1, line.y1);
+        const p2 = toScreen(line.x2, line.y2);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
 
         return (
           <g key={i}>
             <line
-              x1={p1.sx}
-              y1={p1.sy}
-              x2={p2.sx}
-              y2={p2.sy}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
               stroke={LINE_COLOR}
               strokeWidth={2}
               strokeLinecap="round"
               style={{ pointerEvents: "none" }}
             />
             <circle
-              cx={p1.sx}
-              cy={p1.sy}
+              cx={p1.x}
+              cy={p1.y}
               r={handleSize}
               fill={HANDLE_COLOR}
               stroke="rgba(0,0,0,0.4)"
@@ -224,8 +213,8 @@ export function GuidedLines({ rect, forward, inv, crop, lines, onChange, onCommi
               style={{ cursor: resolveCursorCss("pan"), pointerEvents: "all" }}
             />
             <circle
-              cx={p2.sx}
-              cy={p2.sy}
+              cx={p2.x}
+              cy={p2.y}
               r={handleSize}
               fill={HANDLE_COLOR}
               stroke="rgba(0,0,0,0.4)"

@@ -1,35 +1,128 @@
-// A stand-in Safelight API over real React and zustand. The develop store holds
-// the crop, straighten, transform, Upright mode and guided lines the way core's
-// does and records every write; the catalogue store holds the open photo's stored size; the canvas tool
-// and the shared variables are kept as core would keep them. Core's Panel draws
-// its children, and core's Slider is a stub that keeps the props it was last
-// rendered with, so a test can drive it the way the real one would. The
-// extension's own settings are kept in a map, as core persists them. The UI
-// kit's controls draw the elements core's do (a Toggle is a switch), and a
-// segmented control marks the option it holds.
+// A stand-in Safelight API over real React and zustand. It has only what this
+// extension uses: reading any other member throws, naming it. The develop store
+// holds the crop, straighten, transform, Upright mode and guided lines the way
+// core's does and records every write; the catalogue store holds the open
+// photo's stored size; the canvas tool and the shared variables are kept as
+// core would keep them. Core's Panel draws its children, and core's Slider is a
+// stub that keeps the props it was last rendered with, so a test can drive it
+// the way the real one would. The extension's own settings are kept in a map,
+// as core persists them. The UI kit's controls draw the elements core's do (a
+// Toggle is a switch), a segmented control marks the option it holds, and a
+// Stack marks its gap. Notices are recorded. The canvas mapping is null until
+// a test lays the frame out. Core's geometry writes the params it was handed
+// into its inverse, and core's crop fit records what it was asked and answers
+// FITTED_CROP.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type {
   CanvasTool,
-  CatalogStoreState,
+  CatalogPhoto,
+  CatalogState,
+  CropRect,
   DevelopOverlayState,
   DevelopParams,
+  DevelopState,
   DevelopedPixels,
-  DevelopStoreState,
   KeyActionContribution,
+  NoticeHandle,
+  NoticeOptions,
+  OverlayPoint,
+  OverlayRect,
   PanelContribution,
   PanelProps,
+  PhotoGeometry,
   SafelightAPI,
   SegmentedControlProps,
   SettingsContribution,
   SliderProps,
-  StoreApi,
+  StackProps,
   StylesheetContribution,
   ToggleProps,
+  TransformParams,
   VariableSnapshot,
 } from "../../src/safelight";
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../../src/defaults";
+
+/** The develop params this extension reads and writes. */
+export type HeldParams = Pick<DevelopParams, "crop" | "straighten" | "transform" | "uprightMode" | "guidedLines">;
+
+interface FakeDevelop {
+  /** Holds only HeldParams, behind paramsOf. */
+  params: DevelopParams;
+  /** Holds only width and height, behind sourceSizeOf. */
+  sourceSize: DevelopState["sourceSize"];
+  bypassedPanels: DevelopState["bypassedPanels"];
+  setParam: DevelopState["setParam"];
+  commitEdit: DevelopState["commitEdit"];
+  resetParams: DevelopState["resetParams"];
+}
+
+interface FakeCatalog {
+  /** Each holds only id, width and height, behind photoOf. */
+  photos: CatalogPhoto[];
+  activePhotoId: string | null;
+}
+
+type FakeOverlay = Pick<DevelopOverlayState, "region" | "imageAspect" | "toScreen" | "toImage">;
+
+type FakeStore<T> = UseBoundStore<StoreApi<T>>;
+
+/** A fake of `T` from the members a test needs: reading any other member
+ *  throws, naming it. `T` is assignable to `Partial<T>`, so the assertion
+ *  narrows rather than converts. */
+export function fake<T extends object>(members: Partial<T>, path: string): T {
+  return new Proxy(members, {
+    get(obj, key, receiver) {
+      if (typeof key === "symbol" || key === "then" || key === "toJSON" || key === "$$typeof") return Reflect.get(obj, key, receiver);
+      if (!(key in obj)) throw new Error(`The fake API has no ${path}.${key}. Add it to test/support/fake-api.ts.`);
+      return Reflect.get(obj, key, receiver);
+    },
+  }) as T;
+}
+
+function sourceSizeOf(width: number, height: number): DevelopState["sourceSize"] {
+  return fake<DevelopState["sourceSize"]>({ width, height }, "develop sourceSize");
+}
+
+function photoOf(id: string, width: number, height: number): CatalogPhoto {
+  return fake<CatalogPhoto>({ id, width, height }, "catalog photo");
+}
+
+function paramsOf(held: HeldParams): DevelopParams {
+  return fake<DevelopParams>(held, "develop params");
+}
+
+/** A store as the extension sees it: the fake's state behind the strict proxy,
+ *  so reading a member the fake lacks throws. */
+function storeOf<Full extends object, Held extends Partial<Full>>(store: FakeStore<Held>, path: string): FakeStore<Full> {
+  const view = (s: Held) => fake<Full>(s, path);
+  return fake<FakeStore<Full>>(
+    Object.assign(<U>(selector: (s: Full) => U): U => store((s) => selector(view(s))), {
+      getState: () => view(store.getState()),
+      subscribe: (listener: (state: Full, prev: Full) => void) => store.subscribe((s, prev) => listener(view(s), view(prev))),
+    }),
+    `${path} store`,
+  );
+}
+
+/** The inverse the fake's geometry hands out for `straighten` and `transform`
+ *  on an image of `imageAspect`: the values themselves, so a test can tell
+ *  which params core was asked about. */
+export function fakeInverse(straighten: number, transform: TransformParams, imageAspect: number): number[] {
+  const { perspectiveV, perspectiveH, aspect, scale, offsetX, offsetY } = transform;
+  return [straighten, perspectiveV, perspectiveH, aspect, scale, offsetX, offsetY, imageAspect, 1];
+}
+
+/** What the fake's crop fit answers. */
+export const FITTED_CROP: CropRect = { x: 0.11, y: 0.07, width: 0.78, height: 0.86 };
+
+/** One call to core's maxCropForTransform. */
+export interface CropFit {
+  inverse: readonly number[];
+  cropAspect: number;
+  imageAspect: number;
+}
 
 export type DevelopCall =
   | { setParam: keyof DevelopParams; value: unknown }
@@ -46,7 +139,7 @@ const CURSORS: Record<string, string> = {
   crosshair: "crosshair",
 };
 
-export const PARAMS: DevelopParams = {
+export const PARAMS: HeldParams = {
   crop: { ...DEFAULT_CROP },
   straighten: 0,
   transform: { ...DEFAULT_TRANSFORM },
@@ -54,11 +147,13 @@ export const PARAMS: DevelopParams = {
   guidedLines: [],
 };
 
+const isHeld = (key: keyof DevelopParams): key is keyof HeldParams => key in PARAMS;
+
 export interface Rig {
   api: SafelightAPI;
-  develop: StoreApi<DevelopStoreState>;
-  catalog: StoreApi<CatalogStoreState>;
-  overlay: StoreApi<DevelopOverlayState>;
+  develop: FakeStore<FakeDevelop>;
+  catalog: FakeStore<FakeCatalog>;
+  overlay: FakeStore<FakeOverlay>;
   calls: DevelopCall[];
   panels: PanelContribution[];
   /** Each readDevelopedPixels edge asked for. */
@@ -76,6 +171,13 @@ export interface Rig {
   sliders(root: ParentNode): SliderProps[];
   /** Interface scale as framePoint applies it. */
   setFrameZoom(zoom: number): void;
+  /** Every notice raised, as an options object. */
+  notices: NoticeOptions[];
+  /** Each crop fit asked of core, in order. */
+  fits: CropFit[];
+  /** Lay the frame out: source UV maps straight onto `rect`, unless `map`
+   *  gives another mapping (and its inverse). */
+  layOut(rect: OverlayRect, map?: { toScreen(u: number, v: number): OverlayPoint; toImage(x: number, y: number): OverlayPoint }): void;
 }
 
 function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
@@ -90,6 +192,10 @@ function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
       ),
     ),
   );
+}
+
+function Stack({ children, gap }: StackProps) {
+  return React.createElement("div", { "data-stack": "", "data-gap": gap }, children);
 }
 
 function Toggle({ checked, onChange, label, ariaLabel }: ToggleProps) {
@@ -107,7 +213,7 @@ function Toggle({ checked, onChange, label, ariaLabel }: ToggleProps) {
 }
 
 export function fakeApi({
-  params = {} as Partial<DevelopParams>,
+  params = {} as Partial<HeldParams>,
   source = { width: 0, height: 0 },
   photo = { width: 6000, height: 4000 },
   developed = null as DevelopedPixels | null | Error,
@@ -118,6 +224,8 @@ export function fakeApi({
   const stylesheets: StylesheetContribution[] = [];
   const keys: KeyActionContribution[] = [];
   const settingsSections: SettingsContribution[] = [];
+  const notices: NoticeOptions[] = [];
+  const fits: CropFit[] = [];
   const stored = new Map<string, unknown>();
   const settingListeners = new Set<(key: string, value: unknown) => void>();
   const setSetting = (key: string, value: unknown) => {
@@ -131,27 +239,35 @@ export function fakeApi({
   let nextSlider = 0;
   let frameZoom = 1;
 
-  const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
-    params: { ...PARAMS, ...params },
-    sourceSize: source,
+  const develop: FakeStore<FakeDevelop> = create<FakeDevelop>()((set) => ({
+    params: paramsOf({ ...PARAMS, ...params }),
+    sourceSize: sourceSizeOf(source.width, source.height),
     bypassedPanels: {},
     setParam: (key, value) => {
       calls.push({ setParam: key, value });
-      set((s) => ({ params: { ...s.params, [key]: value } }));
+      set((s) => ({ params: paramsOf({ ...s.params, [key]: value }) }));
     },
     commitEdit: async (label) => {
       calls.push({ commitEdit: label });
     },
     resetParams: async (keys, label) => {
       calls.push({ resetParams: keys, label });
-      set({ params: { ...PARAMS } });
+      set((s) => {
+        const reset = Object.fromEntries(keys.filter(isHeld).map((k) => [k, structuredClone(PARAMS[k])]));
+        return { params: paramsOf({ ...s.params, ...reset }) };
+      });
     },
   }));
-  const catalog: StoreApi<CatalogStoreState> = create<CatalogStoreState>()(() => ({
-    photos: [{ id: "p", ...photo }],
+  const catalog: FakeStore<FakeCatalog> = create<FakeCatalog>()(() => ({
+    photos: [photoOf("p", photo.width, photo.height)],
     activePhotoId: "p",
   }));
-  const overlay: StoreApi<DevelopOverlayState> = create<DevelopOverlayState>()(() => ({ region: null, imageAspect: 1.5 }));
+  const overlay: FakeStore<FakeOverlay> = create<FakeOverlay>()(() => ({
+    region: null,
+    imageAspect: 1.5,
+    toScreen: null,
+    toImage: null,
+  }));
 
   function Panel({ children, title }: PanelProps) {
     return React.createElement("section", { "aria-label": title }, children);
@@ -163,65 +279,114 @@ export function fakeApi({
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
   }
 
-  const snapshot = <T>(name: string): VariableSnapshot<T> => ({ name, value: variables.get(name) as T });
+  const writer = { extension: "safelight.transform", window: "main" };
+  let revision = 0;
+  const snapshot = <T>(name: string): VariableSnapshot<T> => ({
+    name,
+    value: variables.get(name) as T,
+    revision: { n: revision, window: writer.window },
+    writer,
+    registeredBy: writer,
+  });
 
-  const api: SafelightAPI = {
-    version: 1,
-    extensionId: "safelight.transform",
-    react: React,
-    registerPanel: (c) => void panels.push(c),
-    registerStylesheet: (c) => void stylesheets.push(c),
-    registerKeybinding: (c) => void keys.push(c),
-    registerSettings: (c) => void settingsSections.push(c),
-    settings: {
-      get: <T>(key: string, fallback: T) => (stored.has(key) ? (stored.get(key) as T) : fallback),
-      set: setSetting,
-      onChange: (cb) => {
-        settingListeners.add(cb);
-        return () => void settingListeners.delete(cb);
-      },
-    },
-    components: { Panel, Slider },
-    stores: { useDevelopStore: develop, useCatalogStore: catalog },
-    develop: {
-      useDevelopOverlay: () => overlay(),
-      setCanvasTool: (t) => {
-        if (t) tool.setState({ tool: t, mine: true });
-        else if (tool.getState().mine) tool.setState({ tool: null, mine: false });
-      },
-      useCanvasToolHeld: () => tool((s) => s.mine),
-      readDevelopedPixels: async (edge) => {
-        reads.push(edge);
-        if (developed instanceof Error) throw developed;
-        return developed;
-      },
-      framePoint: (el, clientX, clientY) => {
-        const r = el.getBoundingClientRect();
-        return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
-      },
-    },
-    cursors: { resolve: (token) => CURSORS[token] ?? "default" },
-    variables: {
-      register: (name, init) => {
-        if (!variables.has(name)) variables.set(name, init.initial);
-        return snapshot(name);
-      },
-      get: (name) => (variables.has(name) ? snapshot(name) : undefined),
-      subscribe: (name, listener) => {
-        const set = listeners.get(name) ?? new Set();
-        listeners.set(name, set);
-        set.add(listener as (s: VariableSnapshot<unknown>) => void);
-        if (variables.has(name)) listener(snapshot(name));
-        return () => void set.delete(listener as (s: VariableSnapshot<unknown>) => void);
-      },
-      update: (name, fn) => {
-        variables.set(name, fn(variables.get(name) as never));
-        for (const l of listeners.get(name) ?? []) l(snapshot(name));
-        return { ok: true };
-      },
-    },
-    ui: { SegmentedControl, Toggle },
+  const geometry = (p: DevelopParams, imageAspect: number): PhotoGeometry => {
+    const inverse = fakeInverse(p.straighten, p.transform, imageAspect);
+    return { region: { x: 0, y: 0, width: 1, height: 1 }, inverse, forward: [...inverse] };
   };
+  const maxCropForTransform = (inverse: readonly number[], cropAspect: number, imageAspect: number): CropRect => {
+    fits.push({ inverse: [...inverse], cropAspect, imageAspect });
+    return { ...FITTED_CROP };
+  };
+
+  const api = fake<SafelightAPI>(
+    {
+      version: 1,
+      extensionId: "safelight.transform",
+      react: React,
+      registerPanel: (c) => void panels.push(c),
+      registerStylesheet: (c) => void stylesheets.push(c),
+      registerKeybinding: (c) => void keys.push(c),
+      registerSettings: (c) => void settingsSections.push(c),
+      settings: fake<SafelightAPI["settings"]>(
+        {
+          get: <T>(key: string, fallback: T) => (stored.has(key) ? (stored.get(key) as T) : fallback),
+          set: setSetting,
+          onChange: (cb) => {
+            settingListeners.add(cb);
+            return () => void settingListeners.delete(cb);
+          },
+        },
+        "api.settings",
+      ),
+      components: fake<SafelightAPI["components"]>({ Panel, Slider }, "api.components"),
+      stores: fake<SafelightAPI["stores"]>(
+        {
+          useDevelopStore: storeOf<DevelopState, FakeDevelop>(develop, "develop state"),
+          useCatalogStore: storeOf<CatalogState, FakeCatalog>(catalog, "catalog state"),
+        },
+        "api.stores",
+      ),
+      develop: fake<SafelightAPI["develop"]>(
+        {
+          useDevelopOverlay: () => fake<DevelopOverlayState>(overlay(), "develop overlay"),
+          setCanvasTool: (t) => {
+            if (t) tool.setState({ tool: t, mine: true });
+            else if (tool.getState().mine) tool.setState({ tool: null, mine: false });
+          },
+          useCanvasToolHeld: () => tool((s) => s.mine),
+          readDevelopedPixels: async (edge) => {
+            reads.push(edge);
+            if (developed instanceof Error) throw developed;
+            return developed;
+          },
+          framePoint: (el, clientX, clientY) => {
+            const r = el.getBoundingClientRect();
+            return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
+          },
+          geometry,
+          maxCropForTransform,
+        },
+        "api.develop",
+      ),
+      cursors: fake<SafelightAPI["cursors"]>({ resolve: (token) => CURSORS[token] ?? "default" }, "api.cursors"),
+      variables: fake<SafelightAPI["variables"]>(
+        {
+          register: (name, init) => {
+            if (!variables.has(name)) variables.set(name, init.initial);
+            return snapshot(name);
+          },
+          get: (name) => (variables.has(name) ? snapshot(name) : undefined),
+          subscribe: (name, listener) => {
+            const set = listeners.get(name) ?? new Set();
+            listeners.set(name, set);
+            set.add(listener as (s: VariableSnapshot<unknown>) => void);
+            if (variables.has(name)) listener(snapshot(name));
+            return () => void set.delete(listener as (s: VariableSnapshot<unknown>) => void);
+          },
+          update: (name, fn) => {
+            variables.set(name, fn(variables.get(name) as never));
+            revision += 1;
+            for (const l of listeners.get(name) ?? []) l(snapshot(name));
+            return { ok: true, revision: { n: revision, window: writer.window } };
+          },
+        },
+        "api.variables",
+      ),
+      ui: fake<SafelightAPI["ui"]>(
+        {
+          SegmentedControl,
+          Toggle,
+          Stack,
+          notify: (notice): NoticeHandle => {
+            notices.push(typeof notice === "string" ? { message: notice } : notice);
+            return { update: () => {}, close: () => {} };
+          },
+        },
+        "api.ui",
+      ),
+    },
+    "api",
+  );
 
   return {
     api,
@@ -240,6 +405,14 @@ export function fakeApi({
     setFrameZoom: (zoom) => {
       frameZoom = zoom;
     },
+    notices,
+    fits,
+    layOut: (rect, map) =>
+      overlay.setState({
+        region: { x: 0, y: 0, width: 1, height: 1 },
+        toScreen: map?.toScreen ?? ((u, v) => ({ x: rect.x + u * rect.w, y: rect.y + v * rect.h })),
+        toImage: map?.toImage ?? ((x, y) => ({ x: (x - rect.x) / rect.w, y: (y - rect.y) / rect.h })),
+      }),
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

@@ -11,8 +11,8 @@ and guided Upright.
   lines. **Done** or Escape closes the lines and keeps the correction.
 - **Vertical**, **Horizontal** and **Aspect** correct the keystones and the
   stretch by hand.
-- **Constrain crop** keeps the crop inside the photo as it transforms. It is
-  Crop & Straighten's "Constrain to image", shared between the two panels.
+- **Constrain to image** keeps the crop inside the photo as it transforms. It
+  is shared with Crop & Straighten.
 - **Flip horizontal** and **Flip vertical** are shortcuts, unbound until you
   bind them in Preferences ▸ Shortcuts.
 

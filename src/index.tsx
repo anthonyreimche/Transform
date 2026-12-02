@@ -9,15 +9,15 @@
 // transform renders through Crop & Straighten's geometry stage, which reads
 // these params.
 
+import { fitCrop } from "./apply";
+import { DEFAULT_TRANSFORM } from "./defaults";
 import { GUIDED_TOOL } from "./GuidedCanvas";
 import { TransformPanel } from "./TransformPanel";
 import { initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
 import { guidedEditing, registerOptions, setGuidedEditing, subscribeGuided } from "./state";
-import { transformCss } from "./styles";
 
 export const PANEL_ID = "core.transform";
-export const STYLESHEET_ID = "safelight.transform.styles";
 
 let stop: (() => void)[] = [];
 
@@ -25,7 +25,6 @@ export function activate(host: SafelightAPI): void {
   initRuntime(host);
   setGuidedEditing(false);
   registerOptions();
-  host.registerStylesheet({ id: STYLESHEET_ID, css: transformCss() });
   host.registerPanel({
     id: PANEL_ID,
     title: "Transform",
@@ -34,6 +33,8 @@ export function activate(host: SafelightAPI): void {
     modules: ["develop"],
     onReset: () => {
       setGuidedEditing(false);
+      // The crop a keystone shrank comes back with the frame, in the reset's own step.
+      fitCrop(0, DEFAULT_TRANSFORM);
       void host.stores.useDevelopStore
         .getState()
         .resetParams(["transform", "straighten", "uprightMode", "guidedLines"], "Reset Transform");
@@ -41,9 +42,8 @@ export function activate(host: SafelightAPI): void {
   });
   for (const s of stop) s();
   stop = [
-    // The guided overlay holds the canvas while it's open.
     subscribeGuided(() => host.develop.setCanvasTool(guidedEditing() ? GUIDED_TOOL : null)),
-    // It closes once the photo's mode leaves guided (an undo, a reset, another photo).
+    // The guided overlay closes once the photo's mode leaves guided (an undo, a reset, another photo).
     host.stores.useDevelopStore.subscribe((s) => {
       if (guidedEditing() && s.params.uprightMode !== "guided") setGuidedEditing(false);
     }),
