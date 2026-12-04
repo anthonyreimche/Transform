@@ -34,14 +34,19 @@ const SLIDERS: { key: "perspectiveV" | "perspectiveH" | "aspect"; label: string 
  *  whole-number step. Core's Slider lets a typed value past the track. */
 const onTrack = (v: number): number => Math.round(Math.min(100, Math.max(-100, v)));
 
-/** Whether the one-row control inside `probe` shows all its options: false
- *  once the dock is too narrow for them, or Larger text makes them too wide. */
+/** Whether the control inside `probe` lays all its options on one row: false
+ *  once the dock is too narrow for them, or Larger text makes them too wide.
+ *  Core's control then wraps the last options onto a row of their own. */
 function useFitsOneRow(probe: React.RefObject<HTMLDivElement | null>, labels: string): boolean {
   const [fits, setFits] = React.useState(true);
   React.useLayoutEffect(() => {
     const row = probe.current?.firstElementChild;
     if (!(row instanceof HTMLElement)) return;
-    const check = () => setFits(row.scrollWidth <= row.clientWidth);
+    const check = () => {
+      const first = row.firstElementChild;
+      const last = row.lastElementChild;
+      setFits(!(first instanceof HTMLElement && last instanceof HTMLElement) || last.offsetTop === first.offsetTop);
+    };
     check();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(check);

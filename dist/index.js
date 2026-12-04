@@ -591,7 +591,10 @@ function Y(t, n) {
 	return e.useLayoutEffect(() => {
 		let e = t.current?.firstElementChild;
 		if (!(e instanceof HTMLElement)) return;
-		let n = () => i(e.scrollWidth <= e.clientWidth);
+		let n = () => {
+			let t = e.firstElementChild, n = e.lastElementChild;
+			i(!(t instanceof HTMLElement && n instanceof HTMLElement) || n.offsetTop === t.offsetTop);
+		};
 		if (n(), typeof ResizeObserver > "u") return;
 		let r = new ResizeObserver(n);
 		return r.observe(e), () => r.disconnect();

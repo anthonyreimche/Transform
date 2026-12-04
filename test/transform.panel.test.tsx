@@ -161,33 +161,30 @@ describe("Upright", () => {
   });
 
   describe("when the six modes don't fit one row", () => {
-    // jsdom lays nothing out: a one-row control holding all six modes is
-    // `wide` px of content in a box `box` px wide; anything else fits.
-    function lay(wide: number, box: number) {
-      const sixInRow = (el: Element) => el.hasAttribute("data-segmented") && el.childElementCount === 6;
-      const scroll = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
-        return sixInRow(this) ? wide : 0;
+    // jsdom lays nothing out. Core's control wraps rather than overflowing,
+    // so a one-row control holding all six modes never scrolls; when they
+    // don't fit, the options from `wrapsAt` on sit on a second row.
+    function lay(wrapsAt: number | null) {
+      const inSixRow = (el: HTMLElement) =>
+        el.parentElement?.hasAttribute("data-segmented") === true && el.parentElement.childElementCount === 6;
+      const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+        if (wrapsAt === null || !inSixRow(this)) return 0;
+        return [...(this.parentElement?.children ?? [])].indexOf(this) >= wrapsAt ? 20 : 0;
       });
-      const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
-        return sixInRow(this) ? box : 0;
-      });
-      return () => {
-        scroll.mockRestore();
-        client.mockRestore();
-      };
+      return () => top.mockRestore();
     }
 
     it("keeps one row while they fit", () => {
-      const restore = lay(240, 245);
+      const restore = lay(null);
       const view = render(<TransformPanel />);
       const rows = [...view.container.querySelectorAll("[data-segmented]")].filter((r) => !r.closest("[aria-hidden=true]"));
       expect(rows.map((r) => r.childElementCount)).toEqual([6]);
       restore();
     });
 
-    it("splits them into two rows of three, the selected mode still marked", () => {
+    it("splits them into two rows of three, not core's five and one, the selected mode still marked", () => {
       setParams({ uprightMode: "guided" });
-      const restore = lay(255, 245);
+      const restore = lay(5);
       const view = render(<TransformPanel />);
       const rows = [...view.container.querySelectorAll("[data-segmented]")].filter((r) => !r.closest("[aria-hidden=true]"));
       expect(rows.map((r) => [...r.children].map((b) => b.textContent))).toEqual([
@@ -199,7 +196,7 @@ describe("Upright", () => {
     });
 
     it("still applies a mode pressed in the second row", async () => {
-      const restore = lay(255, 245);
+      const restore = lay(5);
       render(<TransformPanel />);
       await press("Off");
       await press("Guided");
