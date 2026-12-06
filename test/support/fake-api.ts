@@ -24,6 +24,9 @@ import type {
   DevelopParams,
   DevelopState,
   DevelopedPixels,
+  HandleDotProps,
+  HandleLabelProps,
+  HandleLineProps,
   KeyActionContribution,
   NoticeHandle,
   NoticeOptions,
@@ -194,6 +197,38 @@ function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
   );
 }
 
+// Core's handles, drawn as plain marks that keep what they were given, with
+// core's default cursor.
+function grab(kind: string, { hot, selected, cursor, title, label: _label, ...rest }: Omit<HandleDotProps, "at">) {
+  const grabs = rest.onPointerDown !== undefined;
+  const data = Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith("data-")));
+  return {
+    props: {
+      "data-handle": kind,
+      "data-hot": String(hot === true),
+      "data-selected": String(selected === true),
+      "data-cursor": cursor ?? "crop-move",
+      "pointer-events": grabs ? "all" : "none",
+      ...(grabs ? rest : data),
+    },
+    title: title ? React.createElement("title", null, title) : null,
+  };
+}
+
+function HandleDot({ at, swatch, glyph, ...props }: HandleDotProps) {
+  const g = grab("dot", props);
+  return React.createElement("circle", { cx: at.x, cy: at.y, "data-swatch": swatch, "data-glyph": glyph, ...g.props }, g.title);
+}
+
+function HandleLine({ from, to, dashed, ...props }: HandleLineProps) {
+  const g = grab("line", props);
+  return React.createElement("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y, "data-dashed": String(dashed === true), ...g.props }, g.title);
+}
+
+function HandleLabel({ at, text, anchor }: HandleLabelProps) {
+  return React.createElement("text", { "data-handle": "label", x: at.x, y: at.y, "data-anchor": anchor ?? "middle" }, text);
+}
+
 function Stack({ children, gap }: StackProps) {
   return React.createElement("div", { "data-stack": "", "data-gap": gap }, children);
 }
@@ -345,6 +380,9 @@ export function fakeApi({
           },
           geometry,
           maxCropForTransform,
+          HandleDot,
+          HandleLine,
+          HandleLabel,
         },
         "api.develop",
       ),

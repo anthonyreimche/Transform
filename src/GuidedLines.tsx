@@ -3,9 +3,9 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// Guided Upright's lines over the photo: draw a line along an edge that
-// should be straight, drag an end to move it, × to remove it. Until Safelight
-// 3.2.0 it was core's GuidedOverlay, moved as written.
+// Guided Upright's lines over the photo, in core's handles: draw a line along
+// an edge that should be straight, drag an end to move it, the cross over its
+// middle to remove it. Until Safelight 3.2.0 it was core's GuidedOverlay.
 
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
@@ -21,8 +21,8 @@ interface Rect {
 }
 
 const HIT = 14;
-const LINE_COLOR = "rgba(255,255,255,0.85)";
-const HANDLE_COLOR = "#ffffff";
+/** How far above a line's middle its remove cross sits, in px. */
+const REMOVE_ABOVE = 14;
 
 export interface GuidedLinesProps {
   rect: Rect;
@@ -50,8 +50,6 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
     endpoint: "p1" | "p2";
     origLine: GuidedLine;
   } | null>(null);
-
-  const handleSize = 6;
 
   const getLocalCoords = React.useCallback(
     (e: ReactPointerEvent) => {
@@ -169,6 +167,8 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
     [lines, onChange, onCommit],
   );
 
+  const { HandleDot, HandleLabel, HandleLine } = api.develop;
+
   return (
     <svg
       ref={svgRef}
@@ -188,83 +188,30 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
       {lines.map((line, i) => {
         const p1 = toScreen(line.x1, line.y1);
         const p2 = toScreen(line.x2, line.y2);
-        const midX = (p1.x + p2.x) / 2;
-        const midY = (p1.y + p2.y) / 2;
+        const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - REMOVE_ABOVE };
 
         return (
           <g key={i}>
-            <line
-              x1={p1.x}
-              y1={p1.y}
-              x2={p2.x}
-              y2={p2.y}
-              stroke={LINE_COLOR}
-              strokeWidth={2}
-              strokeLinecap="round"
-              style={{ pointerEvents: "none" }}
-            />
-            <circle
-              cx={p1.x}
-              cy={p1.y}
-              r={handleSize}
-              fill={HANDLE_COLOR}
-              stroke="rgba(0,0,0,0.4)"
-              strokeWidth={1.5}
-              style={{ cursor: resolveCursorCss("pan"), pointerEvents: "all" }}
-            />
-            <circle
-              cx={p2.x}
-              cy={p2.y}
-              r={handleSize}
-              fill={HANDLE_COLOR}
-              stroke="rgba(0,0,0,0.4)"
-              strokeWidth={1.5}
-              style={{ cursor: resolveCursorCss("pan"), pointerEvents: "all" }}
-            />
-            <g
-              style={{ cursor: resolveCursorCss("pointer") }}
+            <HandleLine from={p1} to={p2} />
+            <HandleDot data-guided-end="p1" at={p1} cursor="pan" onPointerDown={onPointerDown} />
+            <HandleDot data-guided-end="p2" at={p2} cursor="pan" onPointerDown={onPointerDown} />
+            <HandleDot
+              data-guided-remove=""
+              at={mid}
+              glyph="remove"
+              cursor="pointer"
+              title="Remove this line"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 removeLine(i);
               }}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <circle
-                cx={midX}
-                cy={midY - 14}
-                r={7}
-                fill="rgba(0,0,0,0.6)"
-                stroke="white"
-                strokeWidth={0.5}
-              />
-              <text
-                x={midX}
-                y={midY - 10.5}
-                textAnchor="middle"
-                fill="white"
-                fontSize={10}
-                fontWeight={500}
-                style={{ pointerEvents: "none", userSelect: "none" }}
-              >
-                ×
-              </text>
-            </g>
+            />
           </g>
         );
       })}
 
-      {lines.length === 0 && (
-        <text
-          x={rect.x + rect.w / 2}
-          y={rect.y + rect.h / 2}
-          textAnchor="middle"
-          fill="rgba(255,255,255,0.6)"
-          fontSize={12}
-          style={{ pointerEvents: "none", userSelect: "none" }}
-        >
-          Click and drag to draw guide lines
-        </text>
-      )}
+      {lines.length === 0 && <HandleLabel at={{ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }} text="Click and drag to draw guide lines" />}
     </svg>
   );
 }

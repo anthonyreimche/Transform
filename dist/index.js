@@ -345,13 +345,13 @@ var I = {
 	offsetY: 0,
 	flipH: !1,
 	flipV: !1
-}, L = (e) => t.cursors.resolve(e), R = 14, z = "rgba(255,255,255,0.85)", B = "#ffffff", V = (e) => Math.max(0, Math.min(1, e));
-function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: s }) {
+}, L = (e) => t.cursors.resolve(e), R = 14, z = 14, B = (e) => Math.max(0, Math.min(1, e));
+function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: s }) {
 	let c = e.useCallback((e, t) => {
 		let n = i(e, t);
 		return {
-			nx: V(n.x),
-			ny: V(n.y)
+			nx: B(n.x),
+			ny: B(n.y)
 		};
 	}, [i]), l = e.useRef(null), u = e.useRef(null), d = e.useCallback((e) => {
 		let n = l.current;
@@ -437,7 +437,7 @@ function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 		a,
 		o,
 		s
-	]);
+	]), { HandleDot: _, HandleLabel: v, HandleLine: y } = t.develop;
 	return /* @__PURE__ */ e.createElement("svg", {
 		ref: l,
 		style: {
@@ -453,80 +453,47 @@ function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 		onPointerMove: m,
 		onPointerUp: h
 	}, a.map((t, n) => {
-		let i = r(t.x1, t.y1), a = r(t.x2, t.y2), o = (i.x + a.x) / 2, s = (i.y + a.y) / 2;
-		return /* @__PURE__ */ e.createElement("g", { key: n }, /* @__PURE__ */ e.createElement("line", {
-			x1: i.x,
-			y1: i.y,
-			x2: a.x,
-			y2: a.y,
-			stroke: z,
-			strokeWidth: 2,
-			strokeLinecap: "round",
-			style: { pointerEvents: "none" }
-		}), /* @__PURE__ */ e.createElement("circle", {
-			cx: i.x,
-			cy: i.y,
-			r: 6,
-			fill: B,
-			stroke: "rgba(0,0,0,0.4)",
-			strokeWidth: 1.5,
-			style: {
-				cursor: L("pan"),
-				pointerEvents: "all"
-			}
-		}), /* @__PURE__ */ e.createElement("circle", {
-			cx: a.x,
-			cy: a.y,
-			r: 6,
-			fill: B,
-			stroke: "rgba(0,0,0,0.4)",
-			strokeWidth: 1.5,
-			style: {
-				cursor: L("pan"),
-				pointerEvents: "all"
-			}
-		}), /* @__PURE__ */ e.createElement("g", {
-			style: { cursor: L("pointer") },
+		let i = r(t.x1, t.y1), a = r(t.x2, t.y2), o = {
+			x: (i.x + a.x) / 2,
+			y: (i.y + a.y) / 2 - z
+		};
+		return /* @__PURE__ */ e.createElement("g", { key: n }, /* @__PURE__ */ e.createElement(y, {
+			from: i,
+			to: a
+		}), /* @__PURE__ */ e.createElement(_, {
+			"data-guided-end": "p1",
+			at: i,
+			cursor: "pan",
+			onPointerDown: p
+		}), /* @__PURE__ */ e.createElement(_, {
+			"data-guided-end": "p2",
+			at: a,
+			cursor: "pan",
+			onPointerDown: p
+		}), /* @__PURE__ */ e.createElement(_, {
+			"data-guided-remove": "",
+			at: o,
+			glyph: "remove",
+			cursor: "pointer",
+			title: "Remove this line",
+			onPointerDown: (e) => e.stopPropagation(),
 			onClick: (e) => {
 				e.stopPropagation(), g(n);
-			},
-			onPointerDown: (e) => e.stopPropagation()
-		}, /* @__PURE__ */ e.createElement("circle", {
-			cx: o,
-			cy: s - 14,
-			r: 7,
-			fill: "rgba(0,0,0,0.6)",
-			stroke: "white",
-			strokeWidth: .5
-		}), /* @__PURE__ */ e.createElement("text", {
-			x: o,
-			y: s - 10.5,
-			textAnchor: "middle",
-			fill: "white",
-			fontSize: 10,
-			fontWeight: 500,
-			style: {
-				pointerEvents: "none",
-				userSelect: "none"
 			}
-		}, "×")));
-	}), a.length === 0 && /* @__PURE__ */ e.createElement("text", {
-		x: n.x + n.w / 2,
-		y: n.y + n.h / 2,
-		textAnchor: "middle",
-		fill: "rgba(255,255,255,0.6)",
-		fontSize: 12,
-		style: {
-			pointerEvents: "none",
-			userSelect: "none"
-		}
-	}, "Click and drag to draw guide lines"));
+		}));
+	}), a.length === 0 && /* @__PURE__ */ e.createElement(v, {
+		at: {
+			x: n.x + n.w / 2,
+			y: n.y + n.h / 2
+		},
+		text: "Click and drag to draw guide lines"
+	}));
 }
 //#endregion
 //#region src/GuidedCanvas.tsx
-function U({ rect: n }) {
+function H({ rect: n }) {
 	let r = t.stores.useDevelopStore, i = r((e) => e.params.guidedLines), a = r((e) => e.setParam), o = r((e) => e.commitEdit), s = r((e) => !!e.bypassedPanels["core.transform"]), { toScreen: c, toImage: l } = t.develop.useDevelopOverlay();
-	return s || !c || !l ? null : /* @__PURE__ */ e.createElement(H, {
+	return s || !c || !l ? null : /* @__PURE__ */ e.createElement(V, {
 		rect: n,
 		toScreen: c,
 		toImage: l,
@@ -537,11 +504,11 @@ function U({ rect: n }) {
 		}
 	});
 }
-var W = {
-	overlay: U,
+var U = {
+	overlay: H,
 	zoomable: !1,
 	onEscape: () => S(!1)
-}, G = [
+}, W = [
 	{
 		mode: "off",
 		label: "Off",
@@ -572,7 +539,7 @@ var W = {
 		label: "Guided",
 		title: "Draw lines along edges that should be straight"
 	}
-], K = [0, 3], q = [
+], G = [0, 3], K = [
 	{
 		key: "perspectiveV",
 		label: "Vertical"
@@ -585,8 +552,8 @@ var W = {
 		key: "aspect",
 		label: "Aspect"
 	}
-], J = (e) => Math.round(Math.min(100, Math.max(-100, e)));
-function Y(t, n) {
+], q = (e) => Math.round(Math.min(100, Math.max(-100, e)));
+function J(t, n) {
 	let [r, i] = e.useState(!0);
 	return e.useLayoutEffect(() => {
 		let e = t.current?.firstElementChild;
@@ -600,7 +567,7 @@ function Y(t, n) {
 		return r.observe(e), () => r.disconnect();
 	}, [t, n]), r;
 }
-function X() {
+function Y() {
 	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a, Stack: o } = t.ui, s = t.stores.useDevelopStore, c = s((e) => e.params.transform), l = s((e) => e.params.uprightMode), u = s((e) => e.setParam), d = s((e) => e.commitEdit), f = w(), p = t.develop.useCanvasToolHeld();
 	e.useEffect(() => {
 		f && !p && S(!1);
@@ -608,7 +575,7 @@ function X() {
 	let { constrain: m } = A(), h = e.useRef(!1), g = (e, t) => {
 		let { params: n } = s.getState(), r = {
 			...n.transform,
-			[e]: J(t)
+			[e]: q(t)
 		};
 		u("transform", r), M(n.straighten, r);
 	}, _ = async (e) => {
@@ -639,7 +606,7 @@ function X() {
 		} finally {
 			h.current = !1;
 		}
-	}, v = l === "guided" && f, y = G.map((e) => {
+	}, v = l === "guided" && f, y = W.map((e) => {
 		let t = e.mode === "guided" && v;
 		return {
 			value: e.mode,
@@ -647,9 +614,9 @@ function X() {
 			title: t ? "Close the guide lines and keep the correction" : e.title
 		};
 	}), b = (e) => {
-		let t = G.find((t) => t.mode === e);
+		let t = W.find((t) => t.mode === e);
 		t && _(t.mode);
-	}, x = e.useRef(null), C = Y(x, v ? "done" : "guided");
+	}, x = e.useRef(null), C = J(x, v ? "done" : "guided");
 	return /* @__PURE__ */ e.createElement(n, {
 		title: "Transform",
 		defaultOpen: !1
@@ -671,13 +638,13 @@ function X() {
 		value: l,
 		onChange: b,
 		options: y
-	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(i, {
+	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, G.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t,
 		size: "sm",
 		value: l,
 		onChange: b,
 		options: y.slice(t, t + 3)
-	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, q.map((t) => /* @__PURE__ */ e.createElement(r, {
+	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(r, {
 		key: t.key,
 		label: t.label,
 		value: Math.round(c[t.key]),
@@ -699,12 +666,12 @@ function X() {
 }
 //#endregion
 //#region src/index.tsx
-var Z = "core.transform", Q = [];
-function $(e) {
+var X = "core.transform", Z = [];
+function Q(e) {
 	n(e), S(!1), D(), e.registerPanel({
-		id: Z,
+		id: X,
 		title: "Transform",
-		component: X,
+		component: Y,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -722,8 +689,8 @@ function $(e) {
 			], "Reset Transform");
 		}
 	});
-	for (let e of Q) e();
-	Q = [C(() => e.develop.setCanvasTool(x() ? W : null)), e.stores.useDevelopStore.subscribe((e) => {
+	for (let e of Z) e();
+	Z = [C(() => e.develop.setCanvasTool(x() ? U : null)), e.stores.useDevelopStore.subscribe((e) => {
 		x() && e.params.uprightMode !== "guided" && S(!1);
 	})];
 	let t = (t, n) => () => {
@@ -747,11 +714,11 @@ function $(e) {
 		handler: t("flipV", "Flip vertical")
 	});
 }
-function ee() {
-	for (let e of Q) e();
-	Q = [], S(!1);
+function $() {
+	for (let e of Z) e();
+	Z = [], S(!1);
 }
 //#endregion
-export { Z as PANEL_ID, $ as activate, ee as deactivate };
+export { X as PANEL_ID, Q as activate, $ as deactivate };
 
 //# sourceMappingURL=index.js.map
