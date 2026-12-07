@@ -226,7 +226,7 @@ describe("Upright", () => {
     await press("Auto");
     expect(rig.reads).toEqual([256]);
     expect(params().uprightMode).toBe("auto");
-    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Upright auto" });
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Upright auto", detail: expect.stringMatching(/^Straighten -?[\d.]+° · Vertical -?\d+ · Horizontal -?\d+$/) });
   });
 
   it("makes no correction without a frame to read", async () => {
@@ -257,7 +257,7 @@ describe("Upright", () => {
     expect(params()).toMatchObject({ uprightMode: "off", straighten: 0 });
     expect(params().transform).toEqual({ ...DEFAULT_TRANSFORM, scale: 120 });
     expectFitted(0, { ...DEFAULT_TRANSFORM, scale: 120 });
-    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Upright off" });
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Upright off", detail: "Correction cleared" });
   });
 
   it("opens guided lines on the canvas, then finishes with Done, applying them each time", async () => {
@@ -363,7 +363,7 @@ describe("the guided lines on the canvas", () => {
     expect(params().guidedLines).toHaveLength(1);
     const want = computeGuidedCorrection(params().guidedLines, 1.5);
     expect(params().straighten).toBe(want.straighten);
-    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Guided Upright" });
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Guided Upright", detail: expect.stringMatching(/^Straighten -?[\d.]+° · Vertical -?\d+ · Horizontal -?\d+$/) });
   });
 
   it("reads the pointer in the frame's layout px under Interface scale", () => {

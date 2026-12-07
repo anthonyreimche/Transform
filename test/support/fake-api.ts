@@ -129,7 +129,7 @@ export interface CropFit {
 
 export type DevelopCall =
   | { setParam: keyof DevelopParams; value: unknown }
-  | { commitEdit: string }
+  | { commitEdit: string; detail?: string }
   | { resetParams: (keyof DevelopParams)[]; label: string };
 
 /** Core's default cursor tokens the crop box uses, as CSS. */
@@ -282,8 +282,8 @@ export function fakeApi({
       calls.push({ setParam: key, value });
       set((s) => ({ params: paramsOf({ ...s.params, [key]: value }) }));
     },
-    commitEdit: async (label) => {
-      calls.push({ commitEdit: label });
+    commitEdit: async (label, options) => {
+      calls.push({ commitEdit: label, ...(options?.detail ? { detail: options.detail } : {}) });
     },
     resetParams: async (keys, label) => {
       calls.push({ resetParams: keys, label });

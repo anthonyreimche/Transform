@@ -10,7 +10,7 @@
 
 import { React, api } from "./rt";
 import type { CanvasTool, OverlayRect } from "./safelight";
-import { applyGuided } from "./apply";
+import { applyGuided, correctionDetail } from "./apply";
 import { GuidedLines } from "./GuidedLines";
 import { setGuidedEditing } from "./state";
 
@@ -33,7 +33,7 @@ export function GuidedCanvas({ rect }: { rect: OverlayRect }) {
       onChange={(next) => setParam("guidedLines", next)}
       onCommit={() => {
         applyGuided();
-        void commitEdit("Guided Upright");
+        void commitEdit("Guided Upright", { detail: correctionDetail() });
       }}
     />
   );

@@ -39,6 +39,12 @@ export function applyCorrection(result: UprightResult): void {
   fitCrop(result.straighten, next);
 }
 
+/** The correction the open photo carries, as one History detail. */
+export function correctionDetail(): string {
+  const { params } = api.stores.useDevelopStore.getState();
+  return `Straighten ${Number(params.straighten.toFixed(2))}° · Vertical ${params.transform.perspectiveV} · Horizontal ${params.transform.perspectiveH}`;
+}
+
 /** Guided Upright's correction from the lines drawn so far. */
 export function applyGuided(): void {
   const { guidedLines } = api.stores.useDevelopStore.getState().params;

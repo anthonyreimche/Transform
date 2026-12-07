@@ -9,7 +9,7 @@
 
 import { React, api } from "./rt";
 import type { TransformParams, UprightMode } from "./safelight";
-import { applyCorrection, applyGuided, detectUpright, fitCrop } from "./apply";
+import { applyCorrection, applyGuided, correctionDetail, detectUpright, fitCrop } from "./apply";
 import { setCropOptions, setGuidedEditing, useCropOptions, useGuidedEditing } from "./state";
 
 const UPRIGHT_MODES: { mode: UprightMode; label: string; title: string }[] = [
@@ -87,7 +87,7 @@ export function TransformPanel() {
       setGuidedEditing(false);
       setParam("uprightMode", "off");
       applyCorrection({ straighten: 0, perspectiveV: 0, perspectiveH: 0, aspect: 0 });
-      void commitEdit("Upright off");
+      void commitEdit("Upright off", { detail: "Correction cleared" });
       return;
     }
     if (mode === "guided") {
@@ -98,7 +98,7 @@ export function TransformPanel() {
       setParam("uprightMode", "guided");
       setGuidedEditing(!closing);
       applyGuided();
-      void commitEdit("Guided Upright");
+      void commitEdit("Guided Upright", { detail: correctionDetail() });
       return;
     }
     const prevMode = uprightMode;
@@ -107,7 +107,7 @@ export function TransformPanel() {
     reading.current = true;
     try {
       applyCorrection(await detectUpright(mode));
-      void commitEdit(`Upright ${mode}`);
+      void commitEdit(`Upright ${mode}`, { detail: correctionDetail() });
     } catch (err) {
       // Analysis failed: drop back to the mode that was selected so the button
       // doesn't claim a correction that was never applied.

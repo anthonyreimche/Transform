@@ -319,6 +319,10 @@ function N(e) {
 	r("straighten", e.straighten), r("transform", i), M(e.straighten, i);
 }
 function P() {
+	let { params: e } = t.stores.useDevelopStore.getState();
+	return `Straighten ${Number(e.straighten.toFixed(2))}° · Vertical ${e.transform.perspectiveV} · Horizontal ${e.transform.perspectiveH}`;
+}
+function F() {
 	let { guidedLines: e } = t.stores.useDevelopStore.getState().params, { straighten: n, perspectiveV: r, perspectiveH: i } = v(e, j());
 	N({
 		straighten: n,
@@ -326,7 +330,7 @@ function P() {
 		perspectiveH: i
 	});
 }
-async function F(e) {
+async function I(e) {
 	let n = await t.develop.readDevelopedPixels(256);
 	return n ? _(d(n.data, n.width, n.height), e, n.width, n.height) : {
 		straighten: 0,
@@ -336,7 +340,7 @@ async function F(e) {
 }
 //#endregion
 //#region src/defaults.ts
-var I = {
+var L = {
 	perspectiveV: 0,
 	perspectiveH: 0,
 	aspect: 0,
@@ -345,13 +349,13 @@ var I = {
 	offsetY: 0,
 	flipH: !1,
 	flipV: !1
-}, L = (e) => t.cursors.resolve(e), R = 14, z = 14, B = (e) => Math.max(0, Math.min(1, e));
-function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: s }) {
+}, R = (e) => t.cursors.resolve(e), z = 14, B = 14, V = (e) => Math.max(0, Math.min(1, e));
+function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: s }) {
 	let c = e.useCallback((e, t) => {
 		let n = i(e, t);
 		return {
-			nx: B(n.x),
-			ny: B(n.y)
+			nx: V(n.x),
+			ny: V(n.y)
 		};
 	}, [i]), l = e.useRef(null), u = e.useRef(null), d = e.useCallback((e) => {
 		let n = l.current;
@@ -367,11 +371,11 @@ function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 	}, []), f = e.useCallback((e, t) => {
 		for (let n = 0; n < a.length; n++) {
 			let i = a[n], o = r(i.x1, i.y1), s = r(i.x2, i.y2);
-			if (Math.hypot(e - o.x, t - o.y) < R) return {
+			if (Math.hypot(e - o.x, t - o.y) < z) return {
 				lineIdx: n,
 				endpoint: "p1"
 			};
-			if (Math.hypot(e - s.x, t - s.y) < R) return {
+			if (Math.hypot(e - s.x, t - s.y) < z) return {
 				lineIdx: n,
 				endpoint: "p2"
 			};
@@ -447,7 +451,7 @@ function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 			width: "100%",
 			height: "100%",
 			pointerEvents: "all",
-			cursor: L("crosshair")
+			cursor: R("crosshair")
 		},
 		onPointerDown: p,
 		onPointerMove: m,
@@ -455,7 +459,7 @@ function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 	}, a.map((t, n) => {
 		let i = r(t.x1, t.y1), a = r(t.x2, t.y2), o = {
 			x: (i.x + a.x) / 2,
-			y: (i.y + a.y) / 2 - z
+			y: (i.y + a.y) / 2 - B
 		};
 		return /* @__PURE__ */ e.createElement("g", { key: n }, /* @__PURE__ */ e.createElement(y, {
 			from: i,
@@ -491,24 +495,24 @@ function V({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 }
 //#endregion
 //#region src/GuidedCanvas.tsx
-function H({ rect: n }) {
+function U({ rect: n }) {
 	let r = t.stores.useDevelopStore, i = r((e) => e.params.guidedLines), a = r((e) => e.setParam), o = r((e) => e.commitEdit), s = r((e) => !!e.bypassedPanels["core.transform"]), { toScreen: c, toImage: l } = t.develop.useDevelopOverlay();
-	return s || !c || !l ? null : /* @__PURE__ */ e.createElement(V, {
+	return s || !c || !l ? null : /* @__PURE__ */ e.createElement(H, {
 		rect: n,
 		toScreen: c,
 		toImage: l,
 		lines: i,
 		onChange: (e) => a("guidedLines", e),
 		onCommit: () => {
-			P(), o("Guided Upright");
+			F(), o("Guided Upright", { detail: P() });
 		}
 	});
 }
-var U = {
-	overlay: H,
+var W = {
+	overlay: U,
 	zoomable: !1,
 	onEscape: () => S(!1)
-}, W = [
+}, G = [
 	{
 		mode: "off",
 		label: "Off",
@@ -539,7 +543,7 @@ var U = {
 		label: "Guided",
 		title: "Draw lines along edges that should be straight"
 	}
-], G = [0, 3], K = [
+], K = [0, 3], q = [
 	{
 		key: "perspectiveV",
 		label: "Vertical"
@@ -552,8 +556,8 @@ var U = {
 		key: "aspect",
 		label: "Aspect"
 	}
-], q = (e) => Math.round(Math.min(100, Math.max(-100, e)));
-function J(t, n) {
+], J = (e) => Math.round(Math.min(100, Math.max(-100, e)));
+function Y(t, n) {
 	let [r, i] = e.useState(!0);
 	return e.useLayoutEffect(() => {
 		let e = t.current?.firstElementChild;
@@ -567,7 +571,7 @@ function J(t, n) {
 		return r.observe(e), () => r.disconnect();
 	}, [t, n]), r;
 }
-function Y() {
+function X() {
 	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a, Stack: o } = t.ui, s = t.stores.useDevelopStore, c = s((e) => e.params.transform), l = s((e) => e.params.uprightMode), u = s((e) => e.setParam), d = s((e) => e.commitEdit), f = w(), p = t.develop.useCanvasToolHeld();
 	e.useEffect(() => {
 		f && !p && S(!1);
@@ -575,7 +579,7 @@ function Y() {
 	let { constrain: m } = A(), h = e.useRef(!1), g = (e, t) => {
 		let { params: n } = s.getState(), r = {
 			...n.transform,
-			[e]: q(t)
+			[e]: J(t)
 		};
 		u("transform", r), M(n.straighten, r);
 	}, _ = async (e) => {
@@ -586,18 +590,18 @@ function Y() {
 				perspectiveV: 0,
 				perspectiveH: 0,
 				aspect: 0
-			}), d("Upright off");
+			}), d("Upright off", { detail: "Correction cleared" });
 			return;
 		}
 		if (e === "guided") {
 			let e = l === "guided" && f;
-			u("uprightMode", "guided"), S(!e), P(), d("Guided Upright");
+			u("uprightMode", "guided"), S(!e), F(), d("Guided Upright", { detail: P() });
 			return;
 		}
 		let n = l;
 		S(!1), u("uprightMode", e), h.current = !0;
 		try {
-			N(await F(e)), d(`Upright ${e}`);
+			N(await I(e)), d(`Upright ${e}`, { detail: P() });
 		} catch (e) {
 			u("uprightMode", n), t.ui.notify({
 				message: "Upright couldn't read lines from this photo",
@@ -606,7 +610,7 @@ function Y() {
 		} finally {
 			h.current = !1;
 		}
-	}, v = l === "guided" && f, y = W.map((e) => {
+	}, v = l === "guided" && f, y = G.map((e) => {
 		let t = e.mode === "guided" && v;
 		return {
 			value: e.mode,
@@ -614,9 +618,9 @@ function Y() {
 			title: t ? "Close the guide lines and keep the correction" : e.title
 		};
 	}), b = (e) => {
-		let t = W.find((t) => t.mode === e);
+		let t = G.find((t) => t.mode === e);
 		t && _(t.mode);
-	}, x = e.useRef(null), C = J(x, v ? "done" : "guided");
+	}, x = e.useRef(null), C = Y(x, v ? "done" : "guided");
 	return /* @__PURE__ */ e.createElement(n, {
 		title: "Transform",
 		defaultOpen: !1
@@ -638,13 +642,13 @@ function Y() {
 		value: l,
 		onChange: b,
 		options: y
-	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, G.map((t) => /* @__PURE__ */ e.createElement(i, {
+	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t,
 		size: "sm",
 		value: l,
 		onChange: b,
 		options: y.slice(t, t + 3)
-	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(r, {
+	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, q.map((t) => /* @__PURE__ */ e.createElement(r, {
 		key: t.key,
 		label: t.label,
 		value: Math.round(c[t.key]),
@@ -666,12 +670,12 @@ function Y() {
 }
 //#endregion
 //#region src/index.tsx
-var X = "core.transform", Z = [];
-function Q(e) {
+var Z = "core.transform", Q = [];
+function $(e) {
 	n(e), S(!1), D(), e.registerPanel({
-		id: X,
+		id: Z,
 		title: "Transform",
-		component: Y,
+		component: X,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -681,7 +685,7 @@ function Q(e) {
 		},
 		modules: ["develop"],
 		onReset: () => {
-			S(!1), M(0, I), e.stores.useDevelopStore.getState().resetParams([
+			S(!1), M(0, L), e.stores.useDevelopStore.getState().resetParams([
 				"transform",
 				"straighten",
 				"uprightMode",
@@ -689,8 +693,8 @@ function Q(e) {
 			], "Reset Transform");
 		}
 	});
-	for (let e of Z) e();
-	Z = [C(() => e.develop.setCanvasTool(x() ? U : null)), e.stores.useDevelopStore.subscribe((e) => {
+	for (let e of Q) e();
+	Q = [C(() => e.develop.setCanvasTool(x() ? W : null)), e.stores.useDevelopStore.subscribe((e) => {
 		x() && e.params.uprightMode !== "guided" && S(!1);
 	})];
 	let t = (t, n) => () => {
@@ -714,11 +718,11 @@ function Q(e) {
 		handler: t("flipV", "Flip vertical")
 	});
 }
-function $() {
-	for (let e of Z) e();
-	Z = [], S(!1);
+function ee() {
+	for (let e of Q) e();
+	Q = [], S(!1);
 }
 //#endregion
-export { X as PANEL_ID, Q as activate, $ as deactivate };
+export { Z as PANEL_ID, $ as activate, ee as deactivate };
 
 //# sourceMappingURL=index.js.map
