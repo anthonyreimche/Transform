@@ -168,6 +168,7 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
   );
 
   const { HandleDot, HandleLabel, HandleLine } = api.develop;
+  const t = api.i18n.useT();
 
   return (
     <svg
@@ -200,7 +201,7 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
               at={mid}
               glyph="remove"
               cursor="pointer"
-              title="Remove this line"
+              title={t("Remove this line")}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
@@ -211,7 +212,7 @@ export function GuidedLines({ rect, toScreen, toImage, lines, onChange, onCommit
         );
       })}
 
-      {lines.length === 0 && <HandleLabel at={{ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }} text="Click and drag to draw guide lines" />}
+      {lines.length === 0 && <HandleLabel at={{ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }} text={t("Click and drag to draw guide lines")} />}
     </svg>
   );
 }

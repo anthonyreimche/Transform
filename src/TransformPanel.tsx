@@ -66,6 +66,7 @@ export function TransformPanel() {
   const commitEdit = useDevelopStore((s) => s.commitEdit);
   const guidedEditing = useGuidedEditing();
   const held = api.develop.useCanvasToolHeld();
+  const t = api.i18n.useT();
 
   // Another tool or a picker took the canvas: the guided lines are closed.
   React.useEffect(() => {
@@ -112,7 +113,7 @@ export function TransformPanel() {
       // Analysis failed: drop back to the mode that was selected so the button
       // doesn't claim a correction that was never applied.
       setParam("uprightMode", prevMode);
-      api.ui.notify({ message: "Upright couldn't read lines from this photo", tone: "error" });
+      api.ui.notify({ message: t("Upright couldn't read lines from this photo"), tone: "error" });
       console.error("[upright]", err);
     } finally {
       reading.current = false;
@@ -125,8 +126,8 @@ export function TransformPanel() {
     const finishes = u.mode === "guided" && finishing;
     return {
       value: u.mode,
-      label: finishes ? "Done" : u.label,
-      title: finishes ? "Close the guide lines and keep the correction" : u.title,
+      label: t(finishes ? "Done" : u.label),
+      title: t(finishes ? "Close the guide lines and keep the correction" : u.title),
     };
   });
   const pickUpright = (mode: string) => {
@@ -134,10 +135,10 @@ export function TransformPanel() {
     if (picked) void applyUpright(picked.mode);
   };
   const probe = React.useRef<HTMLDivElement>(null);
-  const oneRow = useFitsOneRow(probe, finishing ? "done" : "guided");
+  const oneRow = useFitsOneRow(probe, options.map((o) => o.label).join("|"));
 
   return (
-    <Panel title="Transform" defaultOpen={false}>
+    <Panel id="Transform" title={t("Transform")} defaultOpen={false}>
       <Stack gap={8}>
         <div>
           {/* The one-row control, laid out at the panel's width but never
@@ -160,7 +161,7 @@ export function TransformPanel() {
           {SLIDERS.map((s) => (
             <Slider
               key={s.key}
-              label={s.label}
+              label={t(s.label)}
               value={Math.round(transform[s.key])}
               min={-100}
               max={100}
@@ -172,7 +173,7 @@ export function TransformPanel() {
         </Stack>
 
         <Toggle
-          label="Constrain to image"
+          label={t("Constrain to image")}
           checked={constrain}
           onChange={(on) => {
             setCropOptions({ constrain: on });

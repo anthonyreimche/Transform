@@ -181,7 +181,13 @@ export interface Rig {
   /** Lay the frame out: source UV maps straight onto `rect`, unless `map`
    *  gives another mapping (and its inverse). */
   layOut(rect: OverlayRect, map?: { toScreen(u: number, v: number): OverlayPoint; toImage(x: number, y: number): OverlayPoint }): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
   return React.createElement(
@@ -252,7 +258,14 @@ export function fakeApi({
   source = { width: 0, height: 0 },
   photo = { width: 6000, height: 4000 },
   developed = null as DevelopedPixels | null | Error,
+  language = "en",
+  messages = {} as Record<string, string>,
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const panels: PanelContribution[] = [];
   const reads: number[] = [];
@@ -353,6 +366,16 @@ export function fakeApi({
         },
         "api.settings",
       ),
+      i18n: fake<SafelightAPI["i18n"]>(
+        {
+          t,
+          useT: () => t,
+          language: () => language,
+          useLanguage: () => language,
+          onChange: () => () => {},
+        },
+        "api.i18n",
+      ),
       components: fake<SafelightAPI["components"]>({ Panel, Slider }, "api.components"),
       stores: fake<SafelightAPI["stores"]>(
         {
@@ -445,6 +468,7 @@ export function fakeApi({
     },
     notices,
     fits,
+    asked,
     layOut: (rect, map) =>
       overlay.setState({
         region: { x: 0, y: 0, width: 1, height: 1 },

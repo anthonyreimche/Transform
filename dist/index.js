@@ -441,7 +441,7 @@ function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 		a,
 		o,
 		s
-	]), { HandleDot: _, HandleLabel: v, HandleLine: y } = t.develop;
+	]), { HandleDot: _, HandleLabel: v, HandleLine: y } = t.develop, b = t.i18n.useT();
 	return /* @__PURE__ */ e.createElement("svg", {
 		ref: l,
 		style: {
@@ -479,7 +479,7 @@ function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 			at: o,
 			glyph: "remove",
 			cursor: "pointer",
-			title: "Remove this line",
+			title: b("Remove this line"),
 			onPointerDown: (e) => e.stopPropagation(),
 			onClick: (e) => {
 				e.stopPropagation(), g(n);
@@ -490,7 +490,7 @@ function H({ rect: n, toScreen: r, toImage: i, lines: a, onChange: o, onCommit: 
 			x: n.x + n.w / 2,
 			y: n.y + n.h / 2
 		},
-		text: "Click and drag to draw guide lines"
+		text: b("Click and drag to draw guide lines")
 	}));
 }
 //#endregion
@@ -572,18 +572,18 @@ function Y(t, n) {
 	}, [t, n]), r;
 }
 function X() {
-	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a, Stack: o } = t.ui, s = t.stores.useDevelopStore, c = s((e) => e.params.transform), l = s((e) => e.params.uprightMode), u = s((e) => e.setParam), d = s((e) => e.commitEdit), f = w(), p = t.develop.useCanvasToolHeld();
+	let { Panel: n, Slider: r } = t.components, { SegmentedControl: i, Toggle: a, Stack: o } = t.ui, s = t.stores.useDevelopStore, c = s((e) => e.params.transform), l = s((e) => e.params.uprightMode), u = s((e) => e.setParam), d = s((e) => e.commitEdit), f = w(), p = t.develop.useCanvasToolHeld(), m = t.i18n.useT();
 	e.useEffect(() => {
 		f && !p && S(!1);
 	}, [f, p]);
-	let { constrain: m } = A(), h = e.useRef(!1), g = (e, t) => {
+	let { constrain: h } = A(), g = e.useRef(!1), _ = (e, t) => {
 		let { params: n } = s.getState(), r = {
 			...n.transform,
 			[e]: J(t)
 		};
 		u("transform", r), M(n.straighten, r);
-	}, _ = async (e) => {
-		if (h.current) return;
+	}, v = async (e) => {
+		if (g.current) return;
 		if (e === "off") {
 			S(!1), u("uprightMode", "off"), N({
 				straighten: 0,
@@ -599,33 +599,34 @@ function X() {
 			return;
 		}
 		let n = l;
-		S(!1), u("uprightMode", e), h.current = !0;
+		S(!1), u("uprightMode", e), g.current = !0;
 		try {
 			N(await I(e)), d(`Upright ${e}`, { detail: P() });
 		} catch (e) {
 			u("uprightMode", n), t.ui.notify({
-				message: "Upright couldn't read lines from this photo",
+				message: m("Upright couldn't read lines from this photo"),
 				tone: "error"
 			}), console.error("[upright]", e);
 		} finally {
-			h.current = !1;
+			g.current = !1;
 		}
-	}, v = l === "guided" && f, y = G.map((e) => {
-		let t = e.mode === "guided" && v;
+	}, y = l === "guided" && f, b = G.map((e) => {
+		let t = e.mode === "guided" && y;
 		return {
 			value: e.mode,
-			label: t ? "Done" : e.label,
-			title: t ? "Close the guide lines and keep the correction" : e.title
+			label: m(t ? "Done" : e.label),
+			title: m(t ? "Close the guide lines and keep the correction" : e.title)
 		};
-	}), b = (e) => {
+	}), x = (e) => {
 		let t = G.find((t) => t.mode === e);
-		t && _(t.mode);
-	}, x = e.useRef(null), C = Y(x, v ? "done" : "guided");
+		t && v(t.mode);
+	}, C = e.useRef(null), T = Y(C, b.map((e) => e.label).join("|"));
 	return /* @__PURE__ */ e.createElement(n, {
-		title: "Transform",
+		id: "Transform",
+		title: m("Transform"),
 		defaultOpen: !1
 	}, /* @__PURE__ */ e.createElement(o, { gap: 8 }, /* @__PURE__ */ e.createElement("div", null, /* @__PURE__ */ e.createElement("div", {
-		ref: x,
+		ref: C,
 		"aria-hidden": "true",
 		inert: !0,
 		style: {
@@ -635,31 +636,31 @@ function X() {
 	}, /* @__PURE__ */ e.createElement(i, {
 		size: "sm",
 		value: l,
-		onChange: b,
-		options: y
-	})), C ? /* @__PURE__ */ e.createElement(i, {
+		onChange: x,
+		options: b
+	})), T ? /* @__PURE__ */ e.createElement(i, {
 		size: "sm",
 		value: l,
-		onChange: b,
-		options: y
+		onChange: x,
+		options: b
 	}) : /* @__PURE__ */ e.createElement(o, { gap: 2 }, K.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t,
 		size: "sm",
 		value: l,
-		onChange: b,
-		options: y.slice(t, t + 3)
+		onChange: x,
+		options: b.slice(t, t + 3)
 	})))), /* @__PURE__ */ e.createElement(o, { gap: 2 }, q.map((t) => /* @__PURE__ */ e.createElement(r, {
 		key: t.key,
-		label: t.label,
+		label: m(t.label),
 		value: Math.round(c[t.key]),
 		min: -100,
 		max: 100,
 		step: 1,
-		onChange: (e) => g(t.key, e),
+		onChange: (e) => _(t.key, e),
 		onCommit: () => void d("Transform")
 	}))), /* @__PURE__ */ e.createElement(a, {
-		label: "Constrain to image",
-		checked: m,
+		label: m("Constrain to image"),
+		checked: h,
 		onChange: (e) => {
 			if (k({ constrain: e }), e) {
 				let { params: e } = s.getState();
